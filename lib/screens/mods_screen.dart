@@ -1235,9 +1235,14 @@ class _ModConstructorScreenState extends State<_ModConstructorScreen> {
                           ),
                           const SizedBox(height: 10),
                           Row(
-                            children: ['⏮', '▶', '⏭', '♡']
+                            children: [
+                              Icons.skip_previous_rounded,
+                              Icons.play_arrow_rounded,
+                              Icons.skip_next_rounded,
+                              Icons.favorite_border_rounded,
+                            ]
                                 .map(
-                                  (sym) => Expanded(
+                                  (ic) => Expanded(
                                     child: Container(
                                       height: 28,
                                       margin: const EdgeInsets.symmetric(horizontal: 3),
@@ -1246,9 +1251,7 @@ class _ModConstructorScreenState extends State<_ModConstructorScreen> {
                                         color: Colors.white.withValues(alpha: 0.14),
                                         borderRadius: BorderRadius.circular(14),
                                       ),
-                                      child: Text(sym,
-                                          style: TextStyle(
-                                              color: Color(_mText), fontSize: 12.5)),
+                                      child: Icon(ic, color: Color(_mText), size: 17),
                                     ),
                                   ),
                                 )

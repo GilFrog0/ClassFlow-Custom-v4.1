@@ -594,6 +594,110 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_music_4x1_info" />
         </receiver>
+
+        <receiver
+            android:name=".widget.WidgetSplitFolder2x1"
+            android:exported="true"
+            android:label="Двойная папка 2×1">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_split_folder_2x1_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.WidgetSplitFolder4x1"
+            android:exported="true"
+            android:label="Мульти-папка 4×1">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_split_folder_4x1_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.WidgetSplitFolder2x2"
+            android:exported="true"
+            android:label="Мульти-папка 2×2">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_split_folder_2x2_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.WidgetSplitFolder4x2"
+            android:exported="true"
+            android:label="Мульти-папка 4×2">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_split_folder_4x2_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.WidgetProgress2x2"
+            android:exported="true"
+            android:label="Прогресс дня и года 2×2">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_progress_2x2_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.WidgetSunMoon2x2"
+            android:exported="true"
+            android:label="Солнце и луна 2×2">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_sun_moon_2x2_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.WidgetBatteryRings4x1"
+            android:exported="true"
+            android:label="Кольца батареи 4×1">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_battery_rings_4x1_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.WidgetAiPill4x1"
+            android:exported="true"
+            android:label="Быстрый ИИ-чат 4×1">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_ai_pill_4x1_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.WidgetDice2x2"
+            android:exported="true"
+            android:label="Кубик · Игра 2×2">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.classflow.classflow.DICE_ROLL" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_dice_2x2_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.WidgetSleepTimer2x1"
+            android:exported="true"
+            android:label="Таймер сна и звук 2×1">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.classflow.classflow.SLEEP_VOLUME" />
+                <action android:name="com.classflow.classflow.SLEEP_CYCLE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_sleep_timer_2x1_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.WidgetWeatherAqi2x2"
+            android:exported="true"
+            android:label="Погода и AQI 2×2">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.classflow.classflow.WEATHER_REFRESH" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_weather_aqi_2x2_info" />
+        </receiver>
     </application>
 
     <queries>

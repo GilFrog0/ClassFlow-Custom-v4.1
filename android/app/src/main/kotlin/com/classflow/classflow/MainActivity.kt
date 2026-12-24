@@ -42,6 +42,19 @@ import com.classflow.classflow.widget.MusicWidgetHelper
 import com.classflow.classflow.widget.MusicWidgetPrefs
 import com.classflow.classflow.widget.WidgetMusic4x1
 import com.classflow.classflow.widget.WidgetUpdater
+import com.classflow.classflow.widget.SplitFolderUpdater
+import com.classflow.classflow.widget.UtilityWidgetsUpdater
+import com.classflow.classflow.widget.WidgetSplitFolder2x1
+import com.classflow.classflow.widget.WidgetSplitFolder4x1
+import com.classflow.classflow.widget.WidgetSplitFolder2x2
+import com.classflow.classflow.widget.WidgetSplitFolder4x2
+import com.classflow.classflow.widget.WidgetProgress2x2
+import com.classflow.classflow.widget.WidgetSunMoon2x2
+import com.classflow.classflow.widget.WidgetBatteryRings4x1
+import com.classflow.classflow.widget.WidgetAiPill4x1
+import com.classflow.classflow.widget.WidgetDice2x2
+import com.classflow.classflow.widget.WidgetSleepTimer2x1
+import com.classflow.classflow.widget.WidgetWeatherAqi2x2
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -115,7 +128,11 @@ class MainActivity : FlutterActivity() {
                         FolderWidgetUpdater.updateAll(this)
                         MediaWidgetUpdater.updateAll(this)
                         ExtraWidgetsUpdater.updateAll(this)
+                        UtilityWidgetsUpdater.updateAll(this)
+                        SplitFolderUpdater.updateAll(this)
                         MusicWidgetHelper.updateAll(this)
+                        SplitFolderUpdater.updateAll(this)
+                        UtilityWidgetsUpdater.updateAll(this)
                         result.success(true)
                     }
                     "pinWidget" -> {
@@ -133,6 +150,17 @@ class MainActivity : FlutterActivity() {
                             "calendar2x2" -> WidgetCalendar2x2::class.java
                             "mascot2x2" -> WidgetMascot2x2::class.java
                             "music4x1" -> WidgetMusic4x1::class.java
+                            "splitFolder2x1" -> WidgetSplitFolder2x1::class.java
+                            "splitFolder4x1" -> WidgetSplitFolder4x1::class.java
+                            "splitFolder2x2" -> WidgetSplitFolder2x2::class.java
+                            "splitFolder4x2" -> WidgetSplitFolder4x2::class.java
+                            "progress2x2" -> WidgetProgress2x2::class.java
+                            "sunMoon2x2" -> WidgetSunMoon2x2::class.java
+                            "batteryRings4x1" -> WidgetBatteryRings4x1::class.java
+                            "aiPill4x1" -> WidgetAiPill4x1::class.java
+                            "dice2x2" -> WidgetDice2x2::class.java
+                            "sleepTimer2x1" -> WidgetSleepTimer2x1::class.java
+                            "weatherAqi2x2" -> WidgetWeatherAqi2x2::class.java
                             else -> Widget4x2::class.java
                         }
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

@@ -59,6 +59,14 @@ class GamesHubScreen extends StatefulWidget {
   State<GamesHubScreen> createState() => _GamesHubScreenState();
 }
 
+
+String _gameArtPath(GameEntry g) {
+  if (g.id == 'durak') return 'assets/game_art/cards.jpg';
+  if (g.category == 'Дуэли') return 'assets/game_art/arcade.jpg';
+  if (g.category == 'Логика' || g.id == 'battleship') return 'assets/game_art/logic.jpg';
+  return 'assets/game_art/board.jpg';
+}
+
 class _GamesHubScreenState extends State<GamesHubScreen> {
   int _tab = 0; // 0 = Каталог, 1 = Избранное, 2 = Рекорды
   String _filter = 'Все';
@@ -337,53 +345,111 @@ class _GamesHubScreenState extends State<GamesHubScreen> {
                                   final g = visible[i];
                                   return InkWell(
                                     onTap: () => _showLaunchSheet(g),
-                                    borderRadius: BorderRadius.circular(18),
+                                    borderRadius: BorderRadius.circular(20),
                                     child: Container(
-                                      padding: const EdgeInsets.all(14),
                                       decoration: BoxDecoration(
-                                        color: p.surfaceSolid
-                                            .withValues(alpha: ts.cardAlpha),
-                                        borderRadius: BorderRadius.circular(18),
+                                        borderRadius: BorderRadius.circular(20),
                                         border:
                                             Border.all(color: p.borderSubtle),
-                                      ),
-                                      child: Column(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        children: [
-                                          Icon(g.icon,
-                                              size: 30, color: p.accent),
-                                          const SizedBox(height: 8),
-                                          Text(
-                                            g.title,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
-                                              fontSize: 13.5,
-                                              fontWeight: FontWeight.w700,
-                                              color: p.onBg,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 4),
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(
-                                                horizontal: 8, vertical: 2),
-                                            decoration: BoxDecoration(
-                                              color: p.accent
-                                                  .withValues(alpha: 0.14),
-                                              borderRadius:
-                                                  BorderRadius.circular(10),
-                                            ),
-                                            child: Text(
-                                              'ИИ · 2P',
-                                              style: TextStyle(
-                                                fontSize: 10,
-                                                fontWeight: FontWeight.w700,
-                                                color: p.accent,
-                                              ),
-                                            ),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: Colors.black
+                                                .withValues(alpha: 0.35),
+                                            blurRadius: 12,
+                                            offset: const Offset(0, 6),
                                           ),
                                         ],
+                                      ),
+                                      child: ClipRRect(
+                                        borderRadius: BorderRadius.circular(19),
+                                        child: Stack(
+                                          fit: StackFit.expand,
+                                          children: [
+                                            Image.asset(
+                                              _gameArtPath(g),
+                                              fit: BoxFit.cover,
+                                              filterQuality: FilterQuality.high,
+                                            ),
+                                            DecoratedBox(
+                                              decoration: BoxDecoration(
+                                                gradient: LinearGradient(
+                                                  begin: Alignment.topCenter,
+                                                  end: Alignment.bottomCenter,
+                                                  colors: [
+                                                    Colors.black
+                                                        .withValues(alpha: 0.18),
+                                                    Colors.black
+                                                        .withValues(alpha: 0.86),
+                                                  ],
+                                                ),
+                                              ),
+                                            ),
+                                            Padding(
+                                              padding: const EdgeInsets.all(12),
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                mainAxisAlignment:
+                                                    MainAxisAlignment
+                                                        .spaceBetween,
+                                                children: [
+                                                  Container(
+                                                    padding:
+                                                        const EdgeInsets
+                                                            .symmetric(
+                                                            horizontal: 8,
+                                                            vertical: 3),
+                                                    decoration: BoxDecoration(
+                                                      color: Colors.black
+                                                          .withValues(
+                                                              alpha: 0.55),
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                              10),
+                                                      border: Border.all(
+                                                        color: Colors.white
+                                                            .withValues(
+                                                                alpha: 0.2),
+                                                      ),
+                                                    ),
+                                                    child: const Text(
+                                                      'ИИ · 2P',
+                                                      style: TextStyle(
+                                                        fontSize: 9.5,
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                        color: Colors.white,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                  Row(
+                                                    children: [
+                                                      Icon(g.icon,
+                                                          size: 18,
+                                                          color: Colors.white),
+                                                      const SizedBox(width: 6),
+                                                      Expanded(
+                                                        child: Text(
+                                                          g.title,
+                                                          maxLines: 1,
+                                                          overflow: TextOverflow
+                                                              .ellipsis,
+                                                          style:
+                                                              const TextStyle(
+                                                            fontSize: 13.5,
+                                                            fontWeight:
+                                                                FontWeight.w800,
+                                                            color: Colors.white,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ],
+                                        ),
                                       ),
                                     ),
                                   );

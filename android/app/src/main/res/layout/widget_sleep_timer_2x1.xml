@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+    <ImageView android:id="@+id/w_bg" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:contentDescription="@null" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal" android:gravity="center_vertical" android:paddingHorizontal="10dp">
+        <LinearLayout android:id="@+id/wsl_timer_btn" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center">
+            <TextView android:id="@+id/wsl_timer" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Таймер: выкл" android:textColor="#FFFFFF" android:textSize="12sp" android:textStyle="bold" />
+        </LinearLayout>
+        <View android:layout_width="1dp" android:layout_height="match_parent" android:layout_marginVertical="12dp" android:background="#33FFFFFF" />
+        <TextView android:id="@+id/wsl_vol_btn" android:layout_width="56dp" android:layout_height="match_parent" android:gravity="center" android:text="Звук" android:textColor="#93C5FD" android:textSize="12sp" android:textStyle="bold" />
+    </LinearLayout>
+</FrameLayout>

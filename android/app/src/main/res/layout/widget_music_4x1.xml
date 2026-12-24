@@ -68,72 +68,71 @@
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="30dp"
+            android:layout_height="32dp"
             android:layout_marginTop="8dp"
             android:orientation="horizontal"
             android:gravity="center_vertical">
 
-            <TextView
+            <ImageView
                 android:id="@+id/wmus_prev"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
                 android:background="@drawable/cf_widget_btn_pill"
-                android:gravity="center"
-                android:text="⏮"
-                android:textColor="#FFFFFFFF"
-                android:textSize="13sp" />
+                android:padding="7dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/cf_ic_prev"
+                android:contentDescription="Предыдущий" />
 
-            <TextView
+            <ImageView
                 android:id="@+id/wmus_play"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
                 android:layout_marginStart="6dp"
                 android:background="@drawable/cf_widget_btn_pill"
-                android:gravity="center"
-                android:text="▶"
-                android:textColor="#FFFFFFFF"
-                android:textSize="14sp"
-                android:textStyle="bold" />
+                android:padding="6dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/cf_ic_play"
+                android:contentDescription="Воспроизвести" />
 
-            <TextView
+            <ImageView
                 android:id="@+id/wmus_next"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
                 android:layout_marginStart="6dp"
                 android:background="@drawable/cf_widget_btn_pill"
-                android:gravity="center"
-                android:text="⏭"
-                android:textColor="#FFFFFFFF"
-                android:textSize="13sp" />
+                android:padding="7dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/cf_ic_next"
+                android:contentDescription="Следующий" />
 
-            <TextView
+            <ImageView
                 android:id="@+id/wmus_like"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="0.85"
                 android:layout_marginStart="6dp"
                 android:background="@drawable/cf_widget_btn_pill"
-                android:gravity="center"
-                android:text="♡"
-                android:textColor="#FFFFFFFF"
-                android:textSize="14sp"
-                android:visibility="gone" />
+                android:padding="7dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/cf_ic_like"
+                android:visibility="gone"
+                android:contentDescription="Лайк" />
 
-            <TextView
+            <ImageView
                 android:id="@+id/wmus_dislike"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="0.85"
                 android:layout_marginStart="6dp"
                 android:background="@drawable/cf_widget_btn_pill"
-                android:gravity="center"
-                android:text="✕"
-                android:textColor="#BFFFFFFF"
-                android:textSize="13sp"
-                android:visibility="gone" />
+                android:padding="7dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/cf_ic_dislike"
+                android:visibility="gone"
+                android:contentDescription="Дизлайк" />
         </LinearLayout>
     </LinearLayout>
 </FrameLayout>
