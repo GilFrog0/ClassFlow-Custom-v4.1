@@ -1,0 +1,1121 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import '../models/classflow_models.dart';
+import '../models/theme_settings.dart';
+import '../theme/palettes.dart';
+import '../utils/theme_helper.dart';
+import '../widgets/floating_nav_bar.dart';
+import '../widgets/themed_background.dart';
+import 'mods_screen.dart';
+import 'widgets_screen.dart';
+
+class _WidgetVariant {
+  const _WidgetVariant({
+    required this.sizeLabel,
+    required this.title,
+    required this.subtitle,
+    required this.pinKey,
+    required this.icon,
+    required this.aspectRatio,
+  });
+
+  final String sizeLabel;
+  final String title;
+  final String subtitle;
+  final String pinKey;
+  final IconData icon;
+  final double aspectRatio;
+}
+
+class _WidgetCategory {
+  const _WidgetCategory({
+    required this.id,
+    required this.title,
+    required this.sizesSummary,
+    required this.icon,
+    required this.variants,
+  });
+
+  final String id;
+  final String title;
+  final String sizesSummary;
+  final IconData icon;
+  final List<_WidgetVariant> variants;
+}
+
+const _kCategories = <_WidgetCategory>[
+  _WidgetCategory(
+    id: 'school',
+    title: 'ШКОЛА',
+    sizesSummary: '2×2 · 4×2 · 4×4 · Экран блокировки',
+    icon: Icons.school_rounded,
+    variants: [
+      _WidgetVariant(
+        sizeLabel: '4×2',
+        title: 'ШКОЛА 4×2',
+        subtitle: 'Текущий урок, кабинет, время и кольцо таймера',
+        pinKey: '4x2',
+        icon: Icons.view_agenda_rounded,
+        aspectRatio: 2.0,
+      ),
+      _WidgetVariant(
+        sizeLabel: '2×2',
+        title: 'ШКОЛА 2×2',
+        subtitle: 'Компактный таймер до звонка',
+        pinKey: '2x2',
+        icon: Icons.crop_square_rounded,
+        aspectRatio: 1.0,
+      ),
+      _WidgetVariant(
+        sizeLabel: '4×4',
+        title: 'ШКОЛА 4×4',
+        subtitle: 'Подробное расписание на день',
+        pinKey: '4x4',
+        icon: Icons.grid_view_rounded,
+        aspectRatio: 1.0,
+      ),
+      _WidgetVariant(
+        sizeLabel: 'Lock',
+        title: 'ЭКРАН БЛОКИРОВКИ',
+        subtitle: 'Компактная строка для Lock Screen',
+        pinKey: 'lock',
+        icon: Icons.lock_clock_rounded,
+        aspectRatio: 2.6,
+      ),
+    ],
+  ),
+  _WidgetCategory(
+    id: 'folder',
+    title: 'ПАПКА',
+    sizesSummary: '2×2 · 3×3 · Независимые копии',
+    icon: Icons.folder_rounded,
+    variants: [
+      _WidgetVariant(
+        sizeLabel: '3×3',
+        title: 'ПАПКА 3×3',
+        subtitle: 'До 9 приложений, отдельная настройка для каждой папки',
+        pinKey: 'folder3x3',
+        icon: Icons.apps_rounded,
+        aspectRatio: 1.0,
+      ),
+      _WidgetVariant(
+        sizeLabel: '2×2',
+        title: 'ПАПКА 2×2',
+        subtitle: 'До 4 приложений в компактной сетке',
+        pinKey: 'folder2x2',
+        icon: Icons.grid_on_rounded,
+        aspectRatio: 1.0,
+      ),
+    ],
+  ),
+  _WidgetCategory(
+    id: 'media',
+    title: 'ГАЛЕРЕЯ',
+    sizesSummary: '2×2 · Статичное фото без нагрузки на ОЗУ',
+    icon: Icons.photo_rounded,
+    variants: [
+      _WidgetVariant(
+        sizeLabel: '2×2',
+        title: 'ГАЛЕРЕЯ 2×2',
+        subtitle: 'Выбранное фото с диска',
+        pinKey: 'media2x2',
+        icon: Icons.photo_rounded,
+        aspectRatio: 1.0,
+      ),
+    ],
+  ),
+  _WidgetCategory(
+    id: 'temp',
+    title: 'ТЕМПЕРАТУРА',
+    sizesSummary: '2×2 · Батарея и CPU',
+    icon: Icons.thermostat_rounded,
+    variants: [
+      _WidgetVariant(
+        sizeLabel: '2×2',
+        title: 'ТЕМПЕРАТУРА 2×2',
+        subtitle: 'Реальная температура батареи и датчиков CPU',
+        pinKey: 'temp2x2',
+        icon: Icons.thermostat_rounded,
+        aspectRatio: 1.0,
+      ),
+    ],
+  ),
+  _WidgetCategory(
+    id: 'system',
+    title: 'СИСТЕМА',
+    sizesSummary: '4×2 · Батарея, CPU и ОЗУ',
+    icon: Icons.memory_rounded,
+    variants: [
+      _WidgetVariant(
+        sizeLabel: '4×2',
+        title: 'СИСТЕМА 4×2',
+        subtitle: 'Заряд, температура, нагрузка CPU и память ОЗУ',
+        pinKey: 'system4x2',
+        icon: Icons.memory_rounded,
+        aspectRatio: 2.0,
+      ),
+    ],
+  ),
+  _WidgetCategory(
+    id: 'clock',
+    title: 'ЧАСЫ',
+    sizesSummary: '2×2 · Крупные цифры',
+    icon: Icons.schedule_rounded,
+    variants: [
+      _WidgetVariant(
+        sizeLabel: '2×2',
+        title: 'ЧАСЫ 2×2',
+        subtitle: 'Чистые цифровые часы',
+        pinKey: 'clock2x2',
+        icon: Icons.schedule_rounded,
+        aspectRatio: 1.0,
+      ),
+    ],
+  ),
+  _WidgetCategory(
+    id: 'calendar',
+    title: 'КАЛЕНДАРЬ',
+    sizesSummary: '2×2 · Дата и день недели',
+    icon: Icons.calendar_today_rounded,
+    variants: [
+      _WidgetVariant(
+        sizeLabel: '2×2',
+        title: 'КАЛЕНДАРЬ 2×2',
+        subtitle: 'Месяц, число и день недели',
+        pinKey: 'calendar2x2',
+        icon: Icons.calendar_today_rounded,
+        aspectRatio: 1.0,
+      ),
+    ],
+  ),
+  _WidgetCategory(
+    id: 'mascot',
+    title: 'МОРДОЧКА',
+    sizesSummary: '2×2 · Декор-виджет',
+    icon: Icons.pets_rounded,
+    variants: [
+      _WidgetVariant(
+        sizeLabel: '2×2',
+        title: 'МОРДОЧКА 2×2',
+        subtitle: 'Фирменный декор-виджет с мордочкой',
+        pinKey: 'mascot2x2',
+        icon: Icons.pets_rounded,
+        aspectRatio: 1.0,
+      ),
+    ],
+  ),
+];
+
+class WidgetsHubScreen extends StatefulWidget {
+  const WidgetsHubScreen({
+    super.key,
+    required this.settings,
+    required this.schedule,
+    required this.bells,
+    required this.onUpdateTheme,
+  });
+
+  final AppSettings settings;
+  final WeeklySchedule schedule;
+  final List<BellSlot> bells;
+  final ValueChanged<ThemeSettings> onUpdateTheme;
+
+  @override
+  State<WidgetsHubScreen> createState() => _WidgetsHubScreenState();
+}
+
+class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
+  static const _channel = MethodChannel('com.classflow.classflow/widget');
+  int _tab = 0; // 0 = Главная, 1 = Настройки, 2 = Хотбар
+  String _selectedSettingsTarget = 'folder'; // folder | extra | school | media
+
+  // Active independent folder widgets from Kotlin
+  List<Map<String, dynamic>> _folders = [];
+  bool _loadingFolders = false;
+
+  // Extra widget customization prefs
+  int _extraBg = 0xFF202126;
+  int _extraAlpha = 96;
+  int _extraCorner = 24;
+  int _extraAccent = 0xFF3B82F6;
+  int _extraText = 0xFFFFFFFF;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadNativeState();
+  }
+
+  Future<void> _loadNativeState() async {
+    setState(() => _loadingFolders = true);
+    try {
+      final fList = await _channel.invokeMethod<List<dynamic>>('getActiveFolderWidgets');
+      if (fList != null && mounted) {
+        _folders = fList
+            .whereType<Map>()
+            .map((m) => Map<String, dynamic>.from(m))
+            .toList();
+      }
+      final ep = await _channel.invokeMethod<Map<dynamic, dynamic>>('getExtraWidgetPrefs');
+      if (ep != null && mounted) {
+        _extraBg = (ep['bgColor'] as num?)?.toInt() ?? _extraBg;
+        _extraAlpha = (ep['alphaPercent'] as num?)?.toInt() ?? _extraAlpha;
+        _extraCorner = (ep['cornerDp'] as num?)?.toInt() ?? _extraCorner;
+        _extraAccent = (ep['accentColor'] as num?)?.toInt() ?? _extraAccent;
+        _extraText = (ep['textColor'] as num?)?.toInt() ?? _extraText;
+      }
+    } catch (_) {}
+    if (mounted) setState(() => _loadingFolders = false);
+  }
+
+  Future<void> _pin(String pinKey, String label) async {
+    try {
+      final ok = await _channel.invokeMethod<bool>('pinWidget', {'size': pinKey});
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            ok == true
+                ? 'Запрос на добавление «$label» отправлен на рабочий стол'
+                : 'Удерживай рабочий стол → Виджеты → ClassFlow → $label',
+          ),
+        ),
+      );
+      if (pinKey.startsWith('folder')) {
+        Future.delayed(const Duration(seconds: 2), _loadNativeState);
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _openFolderConfig(int? widgetId) async {
+    try {
+      await _channel.invokeMethod<void>(
+        'openFolderConfig',
+        widgetId != null ? {'widgetId': widgetId} : null,
+      );
+      Future.delayed(const Duration(seconds: 1), _loadNativeState);
+    } catch (_) {}
+  }
+
+  Future<void> _saveExtraPrefs() async {
+    try {
+      await _channel.invokeMethod<void>('saveExtraWidgetPrefs', {
+        'bgColor': _extraBg,
+        'alphaPercent': _extraAlpha,
+        'cornerDp': _extraCorner,
+        'accentColor': _extraAccent,
+        'textColor': _extraText,
+      });
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Настройки применены ко всем виджетам')),
+      );
+    } catch (_) {}
+  }
+
+  void _onAddCategory(_WidgetCategory cat) {
+    if (cat.variants.length == 1) {
+      final v = cat.variants.first;
+      _pin(v.pinKey, v.title);
+      return;
+    }
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => _WidgetVariantPickerScreen(
+          settings: widget.settings,
+          category: cat,
+          onPin: _pin,
+        ),
+      ),
+    );
+  }
+
+  void _updateTs(ThemeSettings Function(ThemeSettings ts) fn) {
+    widget.onUpdateTheme(fn(widget.settings.themeSettings));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = activePalette(
+      widget.settings,
+      platformBrightness: MediaQuery.platformBrightnessOf(context),
+    );
+    final ts = widget.settings.themeSettings;
+
+    final body = switch (_tab) {
+      0 => _buildMainCatalog(p),
+      1 => _buildSettingsTab(p),
+      _ => _buildHotbarTab(p, ts),
+    };
+
+    return ThemedBackground(
+      settings: ts,
+      palette: p,
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          centerTitle: true,
+          title: Text(
+            switch (_tab) {
+              0 => 'ВИДЖЕТЫ',
+              1 => 'НАСТРОЙКИ ВИДЖЕТОВ',
+              _ => 'ХОТБАР',
+            },
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1.8,
+              color: p.onBg,
+            ),
+          ),
+          actions: [
+            if (_tab == 1)
+              IconButton(
+                onPressed: _loadNativeState,
+                icon: Icon(Icons.refresh_rounded, color: p.accent),
+                tooltip: 'Обновить список папок',
+              ),
+          ],
+        ),
+        body: body,
+        bottomNavigationBar: FloatingNavBar(
+          palette: p,
+          style: ts.navStyle,
+          blurSigma: ts.navBlur,
+          opacity: ts.navOpacity,
+          rimOpacity: ts.navRimOpacity,
+          showLabels: ts.navShowLabels,
+          scrollable: false,
+          selectedIndex: _tab,
+          onSelected: (i) {
+            if (i == 3) {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => ModsScreen(
+                    settings: widget.settings,
+                  ),
+                ),
+              );
+              return;
+            }
+            setState(() => _tab = i);
+            if (i == 1) _loadNativeState();
+          },
+          items: const [
+            FloatingNavItem(
+              icon: Icons.home_outlined,
+              activeIcon: Icons.home_rounded,
+              label: 'Главная',
+              activeColor: Color(0xFF3B82F6),
+            ),
+            FloatingNavItem(
+              icon: Icons.tune_rounded,
+              activeIcon: Icons.tune_rounded,
+              label: 'Настройки',
+              activeColor: Color(0xFFF59E0B),
+            ),
+            FloatingNavItem(
+              icon: Icons.blur_on_rounded,
+              activeIcon: Icons.blur_on_rounded,
+              label: 'Хотбар',
+              activeColor: Color(0xFF22C55E),
+            ),
+            FloatingNavItem(
+              icon: Icons.extension_outlined,
+              activeIcon: Icons.extension_rounded,
+              label: 'Моды',
+              activeColor: Color(0xFFA855F7),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // Sketch #1: Stacked category cards + purple circular add button
+  Widget _buildMainCatalog(ThemePalette p) {
+    return ListView.separated(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+      itemCount: _kCategories.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 12),
+      itemBuilder: (context, idx) {
+        final cat = _kCategories[idx];
+        final multi = cat.variants.length > 1;
+        return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+          decoration: BoxDecoration(
+            color: p.surfaceSolid.withValues(alpha: 0.94),
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.08),
+              width: 1,
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  color: p.accent.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(cat.icon, color: p.accent, size: 24),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      cat.title,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.6,
+                        color: p.onBg,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      cat.sizesSummary,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: p.muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              // Purple circle Add button (Sketch #1)
+              Material(
+                color: const Color(0xFFA855F7).withValues(alpha: 0.2),
+                shape: const CircleBorder(
+                  side: BorderSide(color: Color(0xFFA855F7), width: 2.2),
+                ),
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: () => _onAddCategory(cat),
+                  child: SizedBox(
+                    width: 44,
+                    height: 44,
+                    child: Icon(
+                      multi ? Icons.arrow_forward_rounded : Icons.add_rounded,
+                      color: const Color(0xFFD8B4FE),
+                      size: 22,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  // Sketch #2: Top widget selector bar + large detailed settings card
+  Widget _buildSettingsTab(ThemePalette p) {
+    final targets = <(String, String, IconData)>[
+      ('folder', 'Папки', Icons.folder_rounded),
+      ('extra', 'Экстра', Icons.widgets_rounded),
+      ('media', 'Галерея', Icons.photo_rounded),
+      ('school', 'Школа', Icons.school_rounded),
+    ];
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 20),
+      children: [
+        Text(
+          'Выбери виджет для детальной настройки',
+          style: TextStyle(fontSize: 13, color: p.muted),
+        ),
+        const SizedBox(height: 10),
+        // Selector bar (Sketch #2 rectangle)
+        Container(
+          padding: const EdgeInsets.all(6),
+          decoration: BoxDecoration(
+            color: p.surfaceSolid.withValues(alpha: 0.94),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.09)),
+          ),
+          child: Row(
+            children: targets.map((t) {
+              final active = _selectedSettingsTarget == t.$1;
+              return Expanded(
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () => setState(() => _selectedSettingsTarget = t.$1),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    decoration: BoxDecoration(
+                      color: active ? p.accent.withValues(alpha: 0.2) : Colors.transparent,
+                      borderRadius: BorderRadius.circular(14),
+                      border: active
+                          ? Border.all(color: p.accent.withValues(alpha: 0.6))
+                          : null,
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(t.$3, size: 19, color: active ? p.accent : p.muted),
+                        const SizedBox(height: 3),
+                        Text(
+                          t.$2,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: active ? FontWeight.w800 : FontWeight.w500,
+                            color: active ? p.onBg : p.muted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        ),
+        const SizedBox(height: 14),
+        // Large detailed settings card (Sketch #2 big rectangle)
+        Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            color: p.surfaceSolid.withValues(alpha: 0.94),
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.09)),
+          ),
+          child: switch (_selectedSettingsTarget) {
+            'folder' => _folderSettingsCard(p),
+            'extra' => _extraSettingsCard(p),
+            'media' => _mediaSettingsCard(p),
+            _ => _schoolSettingsCard(p),
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _folderSettingsCard(ThemePalette p) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Независимые папки',
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.onBg),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'Каждая добавленная папка хранится отдельно (по своему ID) и не копирует первую.',
+          style: TextStyle(fontSize: 12.5, color: p.muted),
+        ),
+        const SizedBox(height: 14),
+        if (_loadingFolders)
+          const Center(child: Padding(padding: EdgeInsets.all(16), child: CircularProgressIndicator()))
+        else if (_folders.isEmpty)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.04),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Text(
+              'Пока на рабочем столе нет ни одной папки.\nПерейди во вкладку «Главная» → «ПАПКА» → нажми фиолетовую кнопку.',
+              style: TextStyle(fontSize: 12.5, color: p.muted),
+            ),
+          )
+        else
+          ...List.generate(_folders.length, (i) {
+            final f = _folders[i];
+            final id = (f['id'] as num?)?.toInt() ?? 0;
+            final kind = (f['kind'] as String?) ?? '3×3';
+            final title = (f['title'] as String?) ?? '';
+            final rows = (f['rows'] as num?)?.toInt() ?? 3;
+            final cols = (f['cols'] as num?)?.toInt() ?? 3;
+            final count = (f['count'] as num?)?.toInt() ?? 0;
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.05),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.folder_open_rounded, color: p.accent, size: 22),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title.isNotEmpty ? title : 'Папка #${i + 1} ($kind)',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              color: p.onBg,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Сетка $rows×$cols · приложений: $count',
+                            style: TextStyle(fontSize: 12, color: p.muted),
+                          ),
+                        ],
+                      ),
+                    ),
+                    FilledButton(
+                      onPressed: () => _openFolderConfig(id),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: p.accent,
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                      ),
+                      child: const Text('Настроить'),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () => _pin('folder3x3', 'ПАПКА 3×3'),
+                icon: const Icon(Icons.add_rounded, size: 18),
+                label: const Text('Новая 3×3'),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () => _pin('folder2x2', 'ПАПКА 2×2'),
+                icon: const Icon(Icons.add_rounded, size: 18),
+                label: const Text('Новая 2×2'),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _extraSettingsCard(ThemePalette p) {
+    const bgSwatches = [0xFF202126, 0xFF0F1014, 0xFF1E293B, 0xFF2E1065, 0xFF064E3B];
+    const accentSwatches = [0xFF3B82F6, 0xFFA855F7, 0xFF22C55E, 0xFFF59E0B, 0xFFEF4444, 0xFFFFFFFF];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Цвета и стиль (Температура, Система, Часы, Календарь)',
+          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: p.onBg),
+        ),
+        const SizedBox(height: 14),
+        // Live mini preview
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: Color(_extraBg).withValues(alpha: _extraAlpha / 100.0),
+            borderRadius: BorderRadius.circular(_extraCorner.toDouble()),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'ДЕКАБРЬ',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      color: Color(_extraAccent),
+                    ),
+                  ),
+                  Text(
+                    '24',
+                    style: TextStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.w900,
+                      color: Color(_extraText),
+                    ),
+                  ),
+                ],
+              ),
+              Text(
+                '34°C · CPU',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  color: Color(_extraAccent),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text('Цвет акцента', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.muted)),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 10,
+          children: accentSwatches.map((c) {
+            final sel = _extraAccent == c;
+            return GestureDetector(
+              onTap: () => setState(() => _extraAccent = c),
+              child: Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: Color(c),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: sel ? Colors.white : Colors.white24,
+                    width: sel ? 2.5 : 1,
+                  ),
+                ),
+              ),
+            );
+          }).toList(),
+        ),
+        const SizedBox(height: 14),
+        Text('Цвет текста', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.muted)),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 10,
+          children: [0xFFFFFFFF, 0xFF93C5FD, 0xFFD8B4FE, 0xFF86EFAC, 0xFFFDE68A].map((c) {
+            final sel = _extraText == c;
+            return GestureDetector(
+              onTap: () => setState(() => _extraText = c),
+              child: Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: Color(c),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: sel ? p.accent : Colors.white24,
+                    width: sel ? 2.5 : 1,
+                  ),
+                ),
+              ),
+            );
+          }).toList(),
+        ),
+        const SizedBox(height: 14),
+        Text('Фон карточки', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.muted)),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 10,
+          children: bgSwatches.map((c) {
+            final sel = _extraBg == c;
+            return GestureDetector(
+              onTap: () => setState(() => _extraBg = c),
+              child: Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: Color(c),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: sel ? Colors.white : Colors.white24,
+                    width: sel ? 2.5 : 1,
+                  ),
+                ),
+              ),
+            );
+          }).toList(),
+        ),
+        const SizedBox(height: 14),
+        Text('Прозрачность: $_extraAlpha%', style: TextStyle(fontSize: 12.5, color: p.onBg)),
+        Slider(
+          value: _extraAlpha.toDouble(),
+          min: 20,
+          max: 100,
+          onChanged: (v) => setState(() => _extraAlpha = v.round()),
+        ),
+        Text('Скругление: $_extraCorner dp', style: TextStyle(fontSize: 12.5, color: p.onBg)),
+        Slider(
+          value: _extraCorner.toDouble(),
+          min: 6,
+          max: 34,
+          onChanged: (v) => setState(() => _extraCorner = v.round()),
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            onPressed: _saveExtraPrefs,
+            style: FilledButton.styleFrom(backgroundColor: p.accent),
+            icon: const Icon(Icons.check_rounded),
+            label: const Text('Применить ко всем экстра-виджетам'),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _mediaSettingsCard(ThemePalette p) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Виджет «Галерея 2×2»',
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.onBg),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'Статичное фото без видео и без фонового расхода ОЗУ.',
+          style: TextStyle(fontSize: 12.5, color: p.muted),
+        ),
+        const SizedBox(height: 16),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            onPressed: () async {
+              try {
+                await _channel.invokeMethod<void>('openMediaConfig');
+              } catch (_) {}
+            },
+            style: FilledButton.styleFrom(backgroundColor: p.accent),
+            icon: const Icon(Icons.photo_library_rounded),
+            label: const Text('Выбрать фото и стиль'),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _schoolSettingsCard(ThemePalette p) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Школьные виджеты (2×2, 4×2, 4×4, Lock)',
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.onBg),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'Все школьные стили и таймеры уроков изолированы здесь и не мешают другим виджетам.',
+          style: TextStyle(fontSize: 12.5, color: p.muted),
+        ),
+        const SizedBox(height: 16),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => WidgetsScreen(
+                    settings: widget.settings,
+                    schedule: widget.schedule,
+                    bells: widget.bells,
+                    onUpdateTheme: widget.onUpdateTheme,
+                  ),
+                ),
+              );
+            },
+            style: FilledButton.styleFrom(backgroundColor: p.accent),
+            icon: const Icon(Icons.tune_rounded),
+            label: const Text('Открыть настройки школьных виджетов'),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // Dedicated Liquid Glass Hotbar tuning tab!
+  Widget _buildHotbarTab(ThemePalette p, ThemeSettings ts) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 20),
+      children: [
+        Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            color: p.surfaceSolid.withValues(alpha: 0.94),
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.09)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Стиль нижней панели',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.onBg),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: NavBarStyle.values.map((st) {
+                  final sel = ts.navStyle == st;
+                  return ChoiceChip(
+                    label: Text(st.label),
+                    selected: sel,
+                    selectedColor: p.accent.withValues(alpha: 0.25),
+                    onSelected: (_) => _updateTs((s) => s.copyWith(navStyle: st)),
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'Размытие стекла: ${ts.navBlur.round()} px',
+                style: TextStyle(fontSize: 13, color: p.onBg),
+              ),
+              Slider(
+                value: ts.navBlur,
+                min: 0,
+                max: 26,
+                onChanged: (v) => _updateTs((s) => s.copyWith(navBlur: v)),
+              ),
+              Text(
+                'Плотность фона: ${(ts.navOpacity * 100).round()}%',
+                style: TextStyle(fontSize: 13, color: p.onBg),
+              ),
+              Slider(
+                value: ts.navOpacity,
+                min: 0.2,
+                max: 0.96,
+                onChanged: (v) => _updateTs((s) => s.copyWith(navOpacity: v)),
+              ),
+              Text(
+                'Яркость блика рамки: ${(ts.navRimOpacity * 100).round()}%',
+                style: TextStyle(fontSize: 13, color: p.onBg),
+              ),
+              Slider(
+                value: ts.navRimOpacity,
+                min: 0.0,
+                max: 0.6,
+                onChanged: (v) => _updateTs((s) => s.copyWith(navRimOpacity: v)),
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text('Показывать подписи под иконками', style: TextStyle(color: p.onBg, fontSize: 13.5)),
+                value: ts.navShowLabels,
+                onChanged: (v) => _updateTs((s) => s.copyWith(navShowLabels: v)),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// Separate variant picker screen when a category has multiple sizes (Sketch #1!)
+class _WidgetVariantPickerScreen extends StatelessWidget {
+  const _WidgetVariantPickerScreen({
+    required this.settings,
+    required this.category,
+    required this.onPin,
+  });
+
+  final AppSettings settings;
+  final _WidgetCategory category;
+  final Future<void> Function(String pinKey, String label) onPin;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = activePalette(
+      settings,
+      platformBrightness: MediaQuery.platformBrightnessOf(context),
+    );
+    final ts = settings.themeSettings;
+
+    return ThemedBackground(
+      settings: ts,
+      palette: p,
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          centerTitle: true,
+          title: Text(
+            '${category.title} · Выбор размера',
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: p.onBg),
+          ),
+        ),
+        body: ListView.separated(
+          padding: const EdgeInsets.all(16),
+          itemCount: category.variants.length,
+          separatorBuilder: (_, __) => const SizedBox(height: 14),
+          itemBuilder: (_, idx) {
+            final v = category.variants[idx];
+            return Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: p.surfaceSolid.withValues(alpha: 0.94),
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.09)),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: v.aspectRatio > 1.5 ? 92 : 68,
+                    height: 60,
+                    decoration: BoxDecoration(
+                      color: p.accent.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: p.accent.withValues(alpha: 0.5)),
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(v.icon, color: p.accent, size: 22),
+                        const SizedBox(height: 2),
+                        Text(
+                          v.sizeLabel,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                            color: p.onBg,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          v.title,
+                          style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: p.onBg),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          v.subtitle,
+                          style: TextStyle(fontSize: 12, color: p.muted),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  FilledButton(
+                    onPressed: () => onPin(v.pinKey, v.title),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFFA855F7),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    ),
+                    child: const Text('Добавить'),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
