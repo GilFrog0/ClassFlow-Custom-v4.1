@@ -53,24 +53,6 @@ class _SchoolHubScreenState extends State<SchoolHubScreen> {
     widget.storage.saveChatHistory(next);
   }
 
-  void _openSettings() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (ctx) => SettingsScreen(
-          settings: widget.settings,
-          storage: widget.storage,
-          schedule: widget.schedule,
-          onUpdateSettings: widget.onUpdateSettings,
-          onImportSchedule: widget.onUpdateSchedule,
-          onApplyBells: widget.onUpdateBells,
-          onOpenThemes: () => Navigator.of(ctx).pop(),
-          onOpenWidgets: () => Navigator.of(ctx).pop(),
-          onResetAll: () => Navigator.of(ctx).pop(),
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final p = activePalette(widget.settings,
@@ -80,7 +62,8 @@ class _SchoolHubScreenState extends State<SchoolHubScreen> {
     final title = switch (_tab) {
       0 => 'ШКОЛА',
       1 => 'УРОКИ',
-      _ => 'ИИ ПОМОЩНИК',
+      2 => 'ИИ ПОМОЩНИК',
+      _ => 'НАСТРОЙКИ',
     };
 
     final body = switch (_tab) {
@@ -108,7 +91,7 @@ class _SchoolHubScreenState extends State<SchoolHubScreen> {
           onUpdateBells: widget.onUpdateBells,
           onUpdateSettings: widget.onUpdateSettings,
         ),
-      _ => ChatScreen(
+      2 => ChatScreen(
           settings: widget.settings,
           storage: widget.storage,
           messages: _messages,
@@ -120,7 +103,18 @@ class _SchoolHubScreenState extends State<SchoolHubScreen> {
               setState(() => _initialPrompt = '');
             }
           },
-          onOpenSettings: _openSettings,
+          onOpenSettings: () => setState(() => _tab = 3),
+        ),
+      _ => SettingsScreen(
+          settings: widget.settings,
+          storage: widget.storage,
+          schedule: widget.schedule,
+          onUpdateSettings: widget.onUpdateSettings,
+          onImportSchedule: widget.onUpdateSchedule,
+          onApplyBells: widget.onUpdateBells,
+          onOpenThemes: () => Navigator.of(context).pop(),
+          onOpenWidgets: () => Navigator.of(context).pop(),
+          onResetAll: () => Navigator.of(context).pop(),
         ),
     };
 
@@ -168,6 +162,11 @@ class _SchoolHubScreenState extends State<SchoolHubScreen> {
               icon: Icons.auto_awesome_outlined,
               activeIcon: Icons.auto_awesome_rounded,
               label: 'ИИ',
+            ),
+            FloatingNavItem(
+              icon: Icons.settings_outlined,
+              activeIcon: Icons.settings_rounded,
+              label: 'Настройки',
             ),
           ],
         ),
