@@ -44,6 +44,7 @@ import com.classflow.classflow.widget.WidgetMusic4x1
 import com.classflow.classflow.widget.WidgetUpdater
 import com.classflow.classflow.widget.SplitFolderUpdater
 import com.classflow.classflow.widget.UtilityWidgetsUpdater
+import com.classflow.classflow.widget.WidgetCustomPrefs
 import com.classflow.classflow.widget.WidgetSplitFolder2x1
 import com.classflow.classflow.widget.WidgetSplitFolder4x1
 import com.classflow.classflow.widget.WidgetSplitFolder2x2
@@ -131,8 +132,6 @@ class MainActivity : FlutterActivity() {
                         UtilityWidgetsUpdater.updateAll(this)
                         SplitFolderUpdater.updateAll(this)
                         MusicWidgetHelper.updateAll(this)
-                        SplitFolderUpdater.updateAll(this)
-                        UtilityWidgetsUpdater.updateAll(this)
                         result.success(true)
                     }
                     "pinWidget" -> {
@@ -270,6 +269,39 @@ class MainActivity : FlutterActivity() {
                         val bgStyle = call.argument<String>("bgStyle") ?: "none"
                         ExtraWidgetPrefs.save(this, bg, alpha, corner, accent, text, bgStyle)
                         ExtraWidgetsUpdater.updateAll(this)
+                        UtilityWidgetsUpdater.updateAll(this)
+                        SplitFolderUpdater.updateAll(this)
+                        result.success(true)
+                    }
+                    "getWidgetCustomPrefs" -> {
+                        val c = WidgetCustomPrefs.load(this)
+                        result.success(mapOf(
+                            "weatherCity" to c.weatherCity,
+                            "weatherLat" to c.weatherLat,
+                            "weatherLon" to c.weatherLon,
+                            "aiPillPrompt" to c.aiPillPrompt,
+                            "progressShowYear" to c.progressShowYear,
+                            "progressShowDay" to c.progressShowDay,
+                            "dicePool" to c.dicePool,
+                            "sleepDefaultMins" to c.sleepDefaultMins
+                        ))
+                    }
+                    "saveWidgetCustomPrefs" -> {
+                        val city = call.argument<String>("weatherCity") ?: "Бишкек"
+                        val lat = (call.argument<Number>("weatherLat")?.toDouble()) ?: 42.8746
+                        val lon = (call.argument<Number>("weatherLon")?.toDouble()) ?: 74.5698
+                        val prompt = call.argument<String>("aiPillPrompt") ?: "Спросить ИИ-ассистента..."
+                        val showYear = call.argument<Boolean>("progressShowYear") ?: true
+                        val showDay = call.argument<Boolean>("progressShowDay") ?: true
+                        val dicePool = call.argument<String>("dicePool") ?: "all"
+                        val sleepDef = (call.argument<Number>("sleepDefaultMins")?.toInt()) ?: 15
+                        WidgetCustomPrefs.save(this, city, lat, lon, prompt, showYear, showDay, dicePool, sleepDef)
+                        UtilityWidgetsUpdater.updateAll(this)
+                        UtilityWidgetsUpdater.refreshWeather(this)
+                        result.success(true)
+                    }
+                    "refreshWeatherWidget" -> {
+                        UtilityWidgetsUpdater.refreshWeather(this)
                         result.success(true)
                     }
                     "pickJsonFile" -> {

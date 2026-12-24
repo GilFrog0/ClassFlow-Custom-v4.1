@@ -1,7 +1,7 @@
 name: classflow
 description: ClassFlow Custom — твой минималистичный помощник для школы, виджетов, модов и оффлайн-игр.
 publish_to: 'none'
-version: 2.7.0+10
+version: 2.7.2+11
 
 environment:
   sdk: '>=3.3.0 <4.0.0'

@@ -60,12 +60,22 @@ class GamesHubScreen extends StatefulWidget {
 }
 
 
-String _gameArtPath(GameEntry g) {
-  if (g.id == 'durak') return 'assets/game_art/cards.jpg';
-  if (g.category == 'Дуэли') return 'assets/game_art/arcade.jpg';
-  if (g.category == 'Логика' || g.id == 'battleship') return 'assets/game_art/logic.jpg';
-  return 'assets/game_art/board.jpg';
-}
+List<Color> _gameAccentColors(String id) => switch (id) {
+  'chess' => const [Color(0xFF6366F1), Color(0xFF312E81)],
+  'checkers' => const [Color(0xFFF59E0B), Color(0xFF78350F)],
+  'battleship' => const [Color(0xFF0EA5E9), Color(0xFF0C4A6E)],
+  'othello' => const [Color(0xFF10B981), Color(0xFF064E3B)],
+  'air_hockey' => const [Color(0xFF38BDF8), Color(0xFF1E3A8A)],
+  'pong' => const [Color(0xFFA855F7), Color(0xFF581C87)],
+  'tanks' => const [Color(0xFFEF4444), Color(0xFF7F1D1D)],
+  'sumo' => const [Color(0xFFF97316), Color(0xFF7C2D12)],
+  'reaction' => const [Color(0xFFEAB308), Color(0xFF713F12)],
+  'durak' => const [Color(0xFFEC4899), Color(0xFF831843)],
+  'gomoku' => const [Color(0xFF14B8A6), Color(0xFF134E4A)],
+  'connect4' => const [Color(0xFF3B82F6), Color(0xFF1E3A8A)],
+  'dots' => const [Color(0xFF8B5CF6), Color(0xFF4C1D95)],
+  _ => const [Color(0xFF3B82F6), Color(0xFF1E293B)],
+};
 
 class _GamesHubScreenState extends State<GamesHubScreen> {
   int _tab = 0; // 0 = Каталог, 1 = Избранное, 2 = Рекорды
@@ -365,22 +375,48 @@ class _GamesHubScreenState extends State<GamesHubScreen> {
                                         child: Stack(
                                           fit: StackFit.expand,
                                           children: [
-                                            Image.asset(
-                                              _gameArtPath(g),
-                                              fit: BoxFit.cover,
-                                              filterQuality: FilterQuality.high,
-                                            ),
                                             DecoratedBox(
                                               decoration: BoxDecoration(
                                                 gradient: LinearGradient(
-                                                  begin: Alignment.topCenter,
-                                                  end: Alignment.bottomCenter,
+                                                  begin: Alignment.topLeft,
+                                                  end: Alignment.bottomRight,
                                                   colors: [
-                                                    Colors.black
-                                                        .withValues(alpha: 0.18),
-                                                    Colors.black
-                                                        .withValues(alpha: 0.86),
+                                                    _gameAccentColors(g.id)[0].withValues(alpha: 0.34),
+                                                    const Color(0xFF0E1118),
+                                                    _gameAccentColors(g.id)[1].withValues(alpha: 0.65),
                                                   ],
+                                                ),
+                                              ),
+                                            ),
+                                            Positioned(
+                                              right: -18,
+                                              top: -18,
+                                              child: Container(
+                                                width: 86,
+                                                height: 86,
+                                                decoration: BoxDecoration(
+                                                  shape: BoxShape.circle,
+                                                  color: _gameAccentColors(g.id)[0].withValues(alpha: 0.18),
+                                                ),
+                                              ),
+                                            ),
+                                            Positioned(
+                                              right: 10,
+                                              top: 10,
+                                              child: Container(
+                                                width: 38,
+                                                height: 38,
+                                                decoration: BoxDecoration(
+                                                  color: Colors.white.withValues(alpha: 0.10),
+                                                  borderRadius: BorderRadius.circular(12),
+                                                  border: Border.all(
+                                                    color: _gameAccentColors(g.id)[0].withValues(alpha: 0.45),
+                                                  ),
+                                                ),
+                                                child: Icon(
+                                                  g.icon,
+                                                  size: 20,
+                                                  color: Colors.white.withValues(alpha: 0.94),
                                                 ),
                                               ),
                                             ),

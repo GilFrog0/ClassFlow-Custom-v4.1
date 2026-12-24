@@ -122,19 +122,19 @@ object FolderStore {
             addFolder(slotFolderId(id, 1), "2×1 П", "Правая папка")
         }
         for (id in mgr.getAppWidgetIds(ComponentName(context, WidgetSplitFolder4x1::class.java))) {
-            val count = if (load(context, id).splitCount >= 4) 4 else 2
+            val count = 4
             for (s in 0 until count) {
                 addFolder(slotFolderId(id, s), "4×1 #${s + 1}", "Папка ${s + 1}")
             }
         }
         for (id in mgr.getAppWidgetIds(ComponentName(context, WidgetSplitFolder2x2::class.java))) {
-            val count = if (load(context, id).splitCount >= 4) 4 else 2
+            val count = 4
             for (s in 0 until count) {
                 addFolder(slotFolderId(id, s), "2×2 #${s + 1}", "Папка ${s + 1}")
             }
         }
         for (id in mgr.getAppWidgetIds(ComponentName(context, WidgetSplitFolder4x2::class.java))) {
-            val count = if (load(context, id).splitCount >= 4) 4 else 2
+            val count = 4
             for (s in 0 until count) {
                 addFolder(slotFolderId(id, s), "4×2 #${s + 1}", "Папка ${s + 1}")
             }

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 
 Widget _arcadePill(String text, Color accent, Color onBg, Color surface,
     {VoidCallback? onReset}) {
@@ -64,8 +65,8 @@ class AirHockeyGame extends StatefulWidget {
   State<AirHockeyGame> createState() => _AirHockeyGameState();
 }
 
-class _AirHockeyGameState extends State<AirHockeyGame> {
-  Timer? _timer;
+class _AirHockeyGameState extends State<AirHockeyGame> with SingleTickerProviderStateMixin {
+  late final Ticker _ticker;
   // Normalized arena [0..1] x [0..1]
   double _px = 0.5, _py = 0.5;
   double _vx = 0.008, _vy = 0.011;
@@ -77,12 +78,12 @@ class _AirHockeyGameState extends State<AirHockeyGame> {
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(const Duration(milliseconds: 16), (_) => _tick());
+    _ticker = createTicker((_) => _tick())..start();
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
+    _ticker.dispose();
     super.dispose();
   }
 
@@ -296,8 +297,8 @@ class PongGame extends StatefulWidget {
   State<PongGame> createState() => _PongGameState();
 }
 
-class _PongGameState extends State<PongGame> {
-  Timer? _timer;
+class _PongGameState extends State<PongGame> with SingleTickerProviderStateMixin {
+  late final Ticker _ticker;
   double _bx = 0.5, _by = 0.5;
   double _vx = 0.011, _vy = 0.012;
   double _p1 = 0.5, _p2 = 0.5;
@@ -308,12 +309,12 @@ class _PongGameState extends State<PongGame> {
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(const Duration(milliseconds: 16), (_) => _tick());
+    _ticker = createTicker((_) => _tick())..start();
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
+    _ticker.dispose();
     super.dispose();
   }
 
@@ -491,8 +492,8 @@ class TanksDuelGame extends StatefulWidget {
   State<TanksDuelGame> createState() => _TanksDuelGameState();
 }
 
-class _TanksDuelGameState extends State<TanksDuelGame> {
-  Timer? _timer;
+class _TanksDuelGameState extends State<TanksDuelGame> with SingleTickerProviderStateMixin {
+  late final Ticker _ticker;
   double _t1x = 0.5, _t1y = 0.84, _t1a = -math.pi / 2;
   double _t2x = 0.5, _t2y = 0.16, _t2a = math.pi / 2;
   int _hp1 = 3, _hp2 = 3;
@@ -512,12 +513,12 @@ class _TanksDuelGameState extends State<TanksDuelGame> {
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(const Duration(milliseconds: 20), (_) => _tick());
+    _ticker = createTicker((_) => _tick())..start();
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
+    _ticker.dispose();
     super.dispose();
   }
 
@@ -839,8 +840,8 @@ class SumoArenaGame extends StatefulWidget {
   State<SumoArenaGame> createState() => _SumoArenaGameState();
 }
 
-class _SumoArenaGameState extends State<SumoArenaGame> {
-  Timer? _timer;
+class _SumoArenaGameState extends State<SumoArenaGame> with SingleTickerProviderStateMixin {
+  late final Ticker _ticker;
   double _x1 = 0.0, _y1 = 0.35, _vx1 = 0, _vy1 = 0;
   double _x2 = 0.0, _y2 = -0.35, _vx2 = 0, _vy2 = 0;
   int _s1 = 0, _s2 = 0;
@@ -851,12 +852,12 @@ class _SumoArenaGameState extends State<SumoArenaGame> {
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(const Duration(milliseconds: 16), (_) => _tick());
+    _ticker = createTicker((_) => _tick())..start();
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
+    _ticker.dispose();
     super.dispose();
   }
 

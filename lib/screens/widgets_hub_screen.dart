@@ -403,10 +403,28 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
   int _extraText = 0xFFFFFFFF;
   String _extraBgStyle = 'none';
 
+  // Dedicated per-widget customization prefs
+  String _weatherCity = 'Бишкек';
+  double _weatherLat = 42.8746;
+  double _weatherLon = 74.5698;
+  String _aiPillPrompt = 'Спросить ИИ-ассистента...';
+  late final TextEditingController _aiPillCtrl =
+      TextEditingController(text: _aiPillPrompt);
+  bool _progressShowYear = true;
+  bool _progressShowDay = true;
+  String _dicePool = 'all';
+  int _sleepDefaultMins = 15;
+
   @override
   void initState() {
     super.initState();
     _loadNativeState();
+  }
+
+  @override
+  void dispose() {
+    _aiPillCtrl.dispose();
+    super.dispose();
   }
 
   Future<void> _loadNativeState() async {
@@ -429,6 +447,18 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
         _extraAccent = (ep['accentColor'] as num?)?.toInt() ?? _extraAccent;
         _extraText = (ep['textColor'] as num?)?.toInt() ?? _extraText;
         _extraBgStyle = (ep['bgStyle'] as String?) ?? _extraBgStyle;
+      }
+      final cp = await _channel.invokeMethod<Map<dynamic, dynamic>>('getWidgetCustomPrefs');
+      if (cp != null && mounted) {
+        _weatherCity = (cp['weatherCity'] as String?) ?? _weatherCity;
+        _weatherLat = (cp['weatherLat'] as num?)?.toDouble() ?? _weatherLat;
+        _weatherLon = (cp['weatherLon'] as num?)?.toDouble() ?? _weatherLon;
+        _aiPillPrompt = (cp['aiPillPrompt'] as String?) ?? _aiPillPrompt;
+        _aiPillCtrl.text = _aiPillPrompt;
+        _progressShowYear = (cp['progressShowYear'] as bool?) ?? _progressShowYear;
+        _progressShowDay = (cp['progressShowDay'] as bool?) ?? _progressShowDay;
+        _dicePool = (cp['dicePool'] as String?) ?? _dicePool;
+        _sleepDefaultMins = (cp['sleepDefaultMins'] as num?)?.toInt() ?? _sleepDefaultMins;
       }
     } catch (_) {}
     if (mounted) setState(() => _loadingFolders = false);
@@ -461,7 +491,7 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
           ),
         ),
       );
-      if (pinKey.startsWith('folder')) {
+      if (pinKey.startsWith('folder') || pinKey.startsWith('splitFolder')) {
         Future.delayed(const Duration(seconds: 2), _loadNativeState);
       }
     } catch (_) {}
@@ -489,7 +519,34 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
       });
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Настройки применены ко всем виджетам')),
+        const SnackBar(content: Text('Стиль применён ко всем виджетам и мульти-папкам')),
+      );
+    } catch (_) {}
+  }
+
+  Future<void> _saveCustomPrefs({String msg = 'Настройки виджета сохранены'}) async {
+    try {
+      await _channel.invokeMethod<void>('saveWidgetCustomPrefs', {
+        'weatherCity': _weatherCity,
+        'weatherLat': _weatherLat,
+        'weatherLon': _weatherLon,
+        'aiPillPrompt': _aiPillPrompt.trim().isEmpty ? 'Спросить ИИ-ассистента...' : _aiPillPrompt.trim(),
+        'progressShowYear': _progressShowYear,
+        'progressShowDay': _progressShowDay,
+        'dicePool': _dicePool,
+        'sleepDefaultMins': _sleepDefaultMins,
+      });
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+    } catch (_) {}
+  }
+
+  Future<void> _refreshWeatherNow() async {
+    try {
+      await _channel.invokeMethod<void>('refreshWeatherWidget');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Запрос на обновление погоды отправлен')),
       );
     } catch (_) {}
   }
@@ -699,86 +756,102 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
     );
   }
 
-  // Sketch #2: Top widget selector bar + large detailed settings card
+  // Scrollable pill selector covering ALL widgets & multi-folders
   Widget _buildSettingsTab(ThemePalette p) {
     final targets = <(String, String, IconData)>[
       ('folder', 'Папки', Icons.folder_rounded),
-      ('extra', 'Экстра', Icons.widgets_rounded),
+      ('extra', 'Стиль (все)', Icons.palette_rounded),
+      ('weather', 'Погода', Icons.air_rounded),
+      ('progress', 'Прогресс', Icons.donut_large_rounded),
+      ('sun_moon', 'Солнце', Icons.wb_twilight_rounded),
+      ('battery', 'Батарея', Icons.battery_charging_full_rounded),
+      ('dice', 'Кубик', Icons.casino_rounded),
+      ('sleep', 'Таймер сна', Icons.bedtime_rounded),
+      ('ai_pill', 'ИИ-чат', Icons.auto_awesome_rounded),
       ('media', 'Галерея', Icons.photo_rounded),
       ('music', 'Музыка', Icons.music_note_rounded),
       ('school', 'Школа', Icons.school_rounded),
     ];
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 6, 16, 20),
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
       children: [
         Text(
           'Выбери виджет для детальной настройки',
           style: TextStyle(fontSize: 13, color: p.muted),
         ),
         const SizedBox(height: 10),
-        // Selector bar (Sketch #2 rectangle)
-        Container(
-          padding: const EdgeInsets.all(6),
-          decoration: BoxDecoration(
-            color: p.surfaceSolid.withValues(alpha: 0.94),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.09)),
-          ),
-          child: Row(
-            children: targets.map((t) {
+        SizedBox(
+          height: 64,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: targets.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 8),
+            itemBuilder: (_, idx) {
+              final t = targets[idx];
               final active = _selectedSettingsTarget == t.$1;
-              return Expanded(
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(14),
-                  onTap: () => setState(() => _selectedSettingsTarget = t.$1),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    decoration: BoxDecoration(
-                      color: active ? p.accent.withValues(alpha: 0.2) : Colors.transparent,
-                      borderRadius: BorderRadius.circular(14),
-                      border: active
-                          ? Border.all(color: p.accent.withValues(alpha: 0.6))
-                          : null,
+              return InkWell(
+                borderRadius: BorderRadius.circular(18),
+                onTap: () => setState(() => _selectedSettingsTarget = t.$1),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: active
+                        ? p.accent.withValues(alpha: 0.22)
+                        : p.surfaceSolid.withValues(alpha: 0.94),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                      color: active ? p.accent : Colors.white.withValues(alpha: 0.09),
+                      width: active ? 1.5 : 1,
                     ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(t.$3, size: 19, color: active ? p.accent : p.muted),
-                        const SizedBox(height: 3),
-                        Text(
-                          t.$2,
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: active ? FontWeight.w800 : FontWeight.w500,
-                            color: active ? p.onBg : p.muted,
-                          ),
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(t.$3, size: 19, color: active ? p.accent : p.muted),
+                      const SizedBox(height: 3),
+                      Text(
+                        t.$2,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: active ? FontWeight.w800 : FontWeight.w500,
+                          color: active ? p.onBg : p.muted,
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
               );
-            }).toList(),
+            },
           ),
         ),
         const SizedBox(height: 14),
-        // Large detailed settings card (Sketch #2 big rectangle)
-        Container(
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            color: p.surfaceSolid.withValues(alpha: 0.94),
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.09)),
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 220),
+          child: Container(
+            key: ValueKey(_selectedSettingsTarget),
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: p.surfaceSolid.withValues(alpha: 0.94),
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.09)),
+            ),
+            child: switch (_selectedSettingsTarget) {
+              'folder' => _folderSettingsCard(p),
+              'extra' => _extraSettingsCard(p),
+              'weather' => _weatherSettingsCard(p),
+              'progress' => _progressSettingsCard(p),
+              'sun_moon' => _sunMoonSettingsCard(p),
+              'battery' => _batterySettingsCard(p),
+              'dice' => _diceSettingsCard(p),
+              'sleep' => _sleepSettingsCard(p),
+              'ai_pill' => _aiPillSettingsCard(p),
+              'media' => _mediaSettingsCard(p),
+              'music' => _musicSettingsCard(p),
+              _ => _schoolSettingsCard(p),
+            },
           ),
-          child: switch (_selectedSettingsTarget) {
-            'folder' => _folderSettingsCard(p),
-            'extra' => _extraSettingsCard(p),
-            'media' => _mediaSettingsCard(p),
-            'music' => _musicSettingsCard(p),
-            _ => _schoolSettingsCard(p),
-          },
         ),
       ],
     );
@@ -869,22 +942,39 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
             );
           }),
         const SizedBox(height: 12),
-        Row(
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
           children: [
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: () => _pin('folder3x3', 'ПАПКА 3×3'),
-                icon: const Icon(Icons.add_rounded, size: 18),
-                label: const Text('Новая 3×3'),
-              ),
+            OutlinedButton.icon(
+              onPressed: () => _pin('splitFolder2x1', 'ДВОЙНАЯ ПАПКА 2×1'),
+              icon: const Icon(Icons.view_column_rounded, size: 16),
+              label: const Text('Мульти 2×1'),
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: () => _pin('folder2x2', 'ПАПКА 2×2'),
-                icon: const Icon(Icons.add_rounded, size: 18),
-                label: const Text('Новая 2×2'),
-              ),
+            OutlinedButton.icon(
+              onPressed: () => _pin('splitFolder4x1', 'МУЛЬТИ-ПАПКА 4×1'),
+              icon: const Icon(Icons.view_week_rounded, size: 16),
+              label: const Text('Мульти 4×1'),
+            ),
+            OutlinedButton.icon(
+              onPressed: () => _pin('splitFolder2x2', 'МУЛЬТИ-ПАПКА 2×2'),
+              icon: const Icon(Icons.dashboard_rounded, size: 16),
+              label: const Text('Мульти 2×2'),
+            ),
+            OutlinedButton.icon(
+              onPressed: () => _pin('splitFolder4x2', 'МУЛЬТИ-ПАПКА 4×2'),
+              icon: const Icon(Icons.grid_view_rounded, size: 16),
+              label: const Text('Мульти 4×2'),
+            ),
+            OutlinedButton.icon(
+              onPressed: () => _pin('folder3x3', 'ПАПКА 3×3'),
+              icon: const Icon(Icons.add_rounded, size: 16),
+              label: const Text('Папка 3×3'),
+            ),
+            OutlinedButton.icon(
+              onPressed: () => _pin('folder2x2', 'ПАПКА 2×2'),
+              icon: const Icon(Icons.add_rounded, size: 16),
+              label: const Text('Папка 2×2'),
             ),
           ],
         ),
@@ -1094,6 +1184,369 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
             style: FilledButton.styleFrom(backgroundColor: p.accent),
             icon: const Icon(Icons.check_rounded),
             label: const Text('Применить ко всем экстра-виджетам'),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _weatherSettingsCard(ThemePalette p) {
+    const cities = <(String, double, double)>[
+      ('Бишкек', 42.8746, 74.5698),
+      ('Ош', 40.5140, 72.8161),
+      ('Алматы', 43.2220, 76.8512),
+      ('Ташкент', 41.2995, 69.2401),
+      ('Москва', 55.7558, 37.6173),
+      ('Санкт-Петербург', 59.9343, 30.3351),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Погода и AQI 2×2', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.onBg)),
+        const SizedBox(height: 6),
+        Text(
+          'Данные Open-Meteo без ключа. Выбранный город также используется для расчёта рассвета и заката.',
+          style: TextStyle(fontSize: 12.5, color: p.muted),
+        ),
+        const SizedBox(height: 14),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: cities.map((c) {
+            final sel = _weatherCity == c.$1;
+            return ChoiceChip(
+              label: Text(c.$1),
+              selected: sel,
+              selectedColor: p.accent.withValues(alpha: 0.25),
+              onSelected: (_) => setState(() {
+                _weatherCity = c.$1;
+                _weatherLat = c.$2;
+                _weatherLon = c.$3;
+              }),
+            );
+          }).toList(),
+        ),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            Expanded(
+              child: FilledButton.icon(
+                onPressed: () => _saveCustomPrefs(msg: 'Город обновлён: $_weatherCity'),
+                style: FilledButton.styleFrom(backgroundColor: p.accent),
+                icon: const Icon(Icons.check_rounded, size: 18),
+                label: const Text('Сохранить'),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: _refreshWeatherNow,
+                icon: const Icon(Icons.refresh_rounded, size: 18),
+                label: const Text('Обновить'),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          width: double.infinity,
+          child: TextButton.icon(
+            onPressed: () => _pin('weatherAqi2x2', 'ПОГОДА И AQI 2×2'),
+            icon: const Icon(Icons.add_rounded, size: 18),
+            label: const Text('Добавить на рабочий стол'),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _progressSettingsCard(ThemePalette p) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Прогресс дня и года 2×2', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.onBg)),
+        const SizedBox(height: 8),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text('Показывать прогресс года (%)', style: TextStyle(color: p.onBg, fontSize: 13.5)),
+          value: _progressShowYear,
+          onChanged: (v) => setState(() => _progressShowYear = v),
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text('Показывать прогресс дня (%)', style: TextStyle(color: p.onBg, fontSize: 13.5)),
+          value: _progressShowDay,
+          onChanged: (v) => setState(() => _progressShowDay = v),
+        ),
+        const SizedBox(height: 10),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            onPressed: () => _saveCustomPrefs(msg: 'Настройки прогресса применены'),
+            style: FilledButton.styleFrom(backgroundColor: p.accent),
+            icon: const Icon(Icons.check_rounded, size: 18),
+            label: const Text('Применить'),
+          ),
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            onPressed: () => _pin('progress2x2', 'ПРОГРЕСС 2×2'),
+            icon: const Icon(Icons.add_rounded, size: 18),
+            label: const Text('Добавить на рабочий стол'),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _sunMoonSettingsCard(ThemePalette p) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Солнце и луна 2×2', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.onBg)),
+        const SizedBox(height: 6),
+        Text(
+          'Оффлайн-расчёт дуги солнца и фазы луны. Текущий регион: $_weatherCity (${_weatherLat.toStringAsFixed(2)}°N).',
+          style: TextStyle(fontSize: 12.5, color: p.muted),
+        ),
+        const SizedBox(height: 14),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            onPressed: () => setState(() => _selectedSettingsTarget = 'weather'),
+            icon: const Icon(Icons.location_on_outlined, size: 18),
+            label: const Text('Сменить город'),
+          ),
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            onPressed: () => _pin('sunMoon2x2', 'СОЛНЦЕ И ЛУНА 2×2'),
+            style: FilledButton.styleFrom(backgroundColor: p.accent),
+            icon: const Icon(Icons.add_rounded, size: 18),
+            label: const Text('Добавить на рабочий стол'),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _batterySettingsCard(ThemePalette p) {
+    const accents = [0xFF3B82F6, 0xFF10B981, 0xFFA855F7, 0xFFF59E0B, 0xFFEF4444];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Кольца батареи 4×1', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.onBg)),
+        const SizedBox(height: 6),
+        Text(
+          'Показывает заряд телефона и подключённого Bluetooth-устройства. Цвет кольца телефона синхронизируется с акцентом.',
+          style: TextStyle(fontSize: 12.5, color: p.muted),
+        ),
+        const SizedBox(height: 14),
+        Wrap(
+          spacing: 10,
+          children: accents.map((c) {
+            final sel = _extraAccent == c;
+            return GestureDetector(
+              onTap: () => setState(() => _extraAccent = c),
+              child: Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: Color(c),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: sel ? Colors.white : Colors.white24, width: sel ? 2.5 : 1),
+                ),
+              ),
+            );
+          }).toList(),
+        ),
+        const SizedBox(height: 16),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            onPressed: _saveExtraPrefs,
+            style: FilledButton.styleFrom(backgroundColor: p.accent),
+            icon: const Icon(Icons.check_rounded, size: 18),
+            label: const Text('Применить цвет'),
+          ),
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            onPressed: () => _pin('batteryRings4x1', 'КОЛЬЦА БАТАРЕИ 4×1'),
+            icon: const Icon(Icons.add_rounded, size: 18),
+            label: const Text('Добавить на рабочий стол'),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _diceSettingsCard(ThemePalette p) {
+    const pools = <(String, String)>[
+      ('all', 'Все 13 игр'),
+      ('board', 'Настольные'),
+      ('duels', 'Дуэли'),
+      ('logic', 'Карты и логика'),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Кубик · игра 2×2', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.onBg)),
+        const SizedBox(height: 6),
+        Text(
+          'Выбери, из какой категории кубик будет советовать игру при нажатии.',
+          style: TextStyle(fontSize: 12.5, color: p.muted),
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: pools.map((pl) {
+            final sel = _dicePool == pl.$1;
+            return ChoiceChip(
+              label: Text(pl.$2),
+              selected: sel,
+              selectedColor: p.accent.withValues(alpha: 0.25),
+              onSelected: (_) => setState(() => _dicePool = pl.$1),
+            );
+          }).toList(),
+        ),
+        const SizedBox(height: 16),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            onPressed: () => _saveCustomPrefs(msg: 'Категория кубика сохранена'),
+            style: FilledButton.styleFrom(backgroundColor: p.accent),
+            icon: const Icon(Icons.check_rounded, size: 18),
+            label: const Text('Сохранить'),
+          ),
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            onPressed: () => _pin('dice2x2', 'КУБИК · ИГРА 2×2'),
+            icon: const Icon(Icons.add_rounded, size: 18),
+            label: const Text('Добавить на рабочий стол'),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _sleepSettingsCard(ThemePalette p) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Таймер сна и звук 2×1', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.onBg)),
+        const SizedBox(height: 6),
+        Text(
+          'Начальное значение при первом нажатии на кнопку таймера.',
+          style: TextStyle(fontSize: 12.5, color: p.muted),
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          children: [15, 30, 45, 60].map((m) {
+            final sel = _sleepDefaultMins == m;
+            return ChoiceChip(
+              label: Text('$m мин'),
+              selected: sel,
+              selectedColor: p.accent.withValues(alpha: 0.25),
+              onSelected: (_) => setState(() => _sleepDefaultMins = m),
+            );
+          }).toList(),
+        ),
+        const SizedBox(height: 16),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            onPressed: () => _saveCustomPrefs(msg: 'Стартовый шаг таймера: $_sleepDefaultMins мин'),
+            style: FilledButton.styleFrom(backgroundColor: p.accent),
+            icon: const Icon(Icons.check_rounded, size: 18),
+            label: const Text('Сохранить'),
+          ),
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            onPressed: () => _pin('sleepTimer2x1', 'ТАЙМЕР СНА 2×1'),
+            icon: const Icon(Icons.add_rounded, size: 18),
+            label: const Text('Добавить на рабочий стол'),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _aiPillSettingsCard(ThemePalette p) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Быстрый ИИ-чат 4×1', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.onBg)),
+        const SizedBox(height: 6),
+        Text('Текст на стеклянной пилюле запуска.', style: TextStyle(fontSize: 12.5, color: p.muted)),
+        const SizedBox(height: 12),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          decoration: BoxDecoration(
+            color: Color(_extraBg).withValues(alpha: _extraAlpha / 100.0),
+            borderRadius: BorderRadius.circular(28),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.auto_awesome_rounded, size: 18, color: Color(_extraAccent)),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  _aiPillPrompt.isEmpty ? 'Спросить ИИ-ассистента...' : _aiPillPrompt,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: Color(_extraText)),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _aiPillCtrl,
+          maxLength: 40,
+          style: TextStyle(color: p.onBg),
+          decoration: InputDecoration(
+            labelText: 'Надпись на виджете',
+            filled: true,
+            fillColor: Colors.white.withValues(alpha: 0.05),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+          ),
+          onChanged: (v) => setState(() => _aiPillPrompt = v),
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            onPressed: () => _saveCustomPrefs(msg: 'Надпись ИИ-виджета обновлена'),
+            style: FilledButton.styleFrom(backgroundColor: p.accent),
+            icon: const Icon(Icons.check_rounded, size: 18),
+            label: const Text('Применить'),
+          ),
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            onPressed: () => _pin('aiPill4x1', 'БЫСТРЫЙ ИИ 4×1'),
+            icon: const Icon(Icons.add_rounded, size: 18),
+            label: const Text('Добавить на рабочий стол'),
           ),
         ),
       ],

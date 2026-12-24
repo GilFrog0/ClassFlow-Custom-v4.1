@@ -133,7 +133,19 @@ class GamePlayScreen extends StatelessWidget {
             ),
           ),
         ),
-        body: SafeArea(top: false, child: body),
+        body: SafeArea(
+          top: false,
+          child: TweenAnimationBuilder<double>(
+            tween: Tween<double>(begin: 0.0, end: 1.0),
+            duration: const Duration(milliseconds: 260),
+            curve: Curves.easeOutCubic,
+            builder: (_, t, child) => Opacity(
+              opacity: t,
+              child: Transform.scale(scale: 0.96 + 0.04 * t, child: child),
+            ),
+            child: body,
+          ),
+        ),
       ),
     );
   }

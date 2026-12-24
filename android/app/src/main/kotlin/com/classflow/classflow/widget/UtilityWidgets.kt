@@ -46,6 +46,60 @@ private fun openMainPi(context: Context, reqCode: Int, route: String = ""): Pend
     )
 }
 
+
+/** Общие пользовательские настройки новых виджетов (город, текст ИИ-пилюли, режимы). */
+object WidgetCustomPrefs {
+    private const val PREFS = "classflow_widget_custom"
+
+    data class Config(
+        val weatherCity: String = "Бишкек",
+        val weatherLat: Double = 42.8746,
+        val weatherLon: Double = 74.5698,
+        val aiPillPrompt: String = "Спросить ИИ-ассистента...",
+        val progressShowYear: Boolean = true,
+        val progressShowDay: Boolean = true,
+        val dicePool: String = "all", // all | board | duels | logic
+        val sleepDefaultMins: Int = 15
+    )
+
+    fun load(context: Context): Config {
+        val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        return Config(
+            weatherCity = p.getString("weather_city", "Бишкек")?.takeIf { it.isNotBlank() } ?: "Бишкек",
+            weatherLat = p.getString("weather_lat", "42.8746")?.toDoubleOrNull() ?: 42.8746,
+            weatherLon = p.getString("weather_lon", "74.5698")?.toDoubleOrNull() ?: 74.5698,
+            aiPillPrompt = p.getString("ai_pill_prompt", "Спросить ИИ-ассистента...")?.takeIf { it.isNotBlank() } ?: "Спросить ИИ-ассистента...",
+            progressShowYear = p.getBoolean("progress_show_year", true),
+            progressShowDay = p.getBoolean("progress_show_day", true),
+            dicePool = p.getString("dice_pool", "all") ?: "all",
+            sleepDefaultMins = p.getInt("sleep_default_mins", 15).coerceIn(15, 60)
+        )
+    }
+
+    fun save(
+        context: Context,
+        weatherCity: String,
+        weatherLat: Double,
+        weatherLon: Double,
+        aiPillPrompt: String,
+        progressShowYear: Boolean,
+        progressShowDay: Boolean,
+        dicePool: String,
+        sleepDefaultMins: Int
+    ) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putString("weather_city", weatherCity.ifBlank { "Бишкек" })
+            .putString("weather_lat", weatherLat.toString())
+            .putString("weather_lon", weatherLon.toString())
+            .putString("ai_pill_prompt", aiPillPrompt.ifBlank { "Спросить ИИ-ассистента..." })
+            .putBoolean("progress_show_year", progressShowYear)
+            .putBoolean("progress_show_day", progressShowDay)
+            .putString("dice_pool", dicePool)
+            .putInt("sleep_default_mins", sleepDefaultMins.coerceIn(15, 60))
+            .apply()
+    }
+}
+
 /** 1. Прогресс дня и года (dot-matrix + процент + дней осталось). */
 class WidgetProgress2x2 : AppWidgetProvider() {
     override fun onUpdate(context: Context, mgr: AppWidgetManager, ids: IntArray) = update(context, mgr, ids)
@@ -68,6 +122,14 @@ class WidgetProgress2x2 : AppWidgetProvider() {
                 rv.setTextColor(R.id.wp_days_left, Color.argb(190, Color.red(cfg.textColor), Color.green(cfg.textColor), Color.blue(cfg.textColor)))
                 rv.setTextViewText(R.id.wp_day_pct, "День: $dayPct%")
                 rv.setTextColor(R.id.wp_day_pct, cfg.accentColor)
+                val custom = WidgetCustomPrefs.load(context)
+                val vYear = if (custom.progressShowYear) android.view.View.VISIBLE else android.view.View.GONE
+                val vDay = if (custom.progressShowDay) android.view.View.VISIBLE else android.view.View.GONE
+                rv.setViewVisibility(R.id.wp_year_pct, vYear)
+                rv.setViewVisibility(R.id.wp_year_bar, vYear)
+                rv.setViewVisibility(R.id.wp_days_left, vYear)
+                rv.setViewVisibility(R.id.wp_day_pct, vDay)
+                rv.setViewVisibility(R.id.wp_day_bar, vDay)
                 rv.setProgressBar(R.id.wp_year_bar, 100, yearPct, false)
                 rv.setProgressBar(R.id.wp_day_bar, 100, dayPct, false)
                 ExtraWidgetPrefs.applyBg(context, rv, cfg, 160f, 160f)
@@ -86,10 +148,11 @@ class WidgetSunMoon2x2 : AppWidgetProvider() {
             val cfg = ExtraWidgetPrefs.load(context)
             val cal = Calendar.getInstance()
             val hr = cal.get(Calendar.HOUR_OF_DAY) + cal.get(Calendar.MINUTE) / 60.0
-            // Simple astronomical estimate for Bishkek latitude (42.87°N)
+            val custom = WidgetCustomPrefs.load(context)
+            val latScale = (kotlin.math.abs(custom.weatherLat) / 42.8746).coerceIn(0.4, 1.45)
             val doy = cal.get(Calendar.DAY_OF_YEAR)
             val decl = 23.44 * sin(2.0 * PI * (doy - 81) / 365.0)
-            val halfLen = 6.0 + (decl / 23.44) * 1.9
+            val halfLen = 6.0 + (decl / 23.44) * (1.9 * latScale)
             val sunrise = (12.6 - halfLen).coerceIn(5.0, 8.8)
             val sunset = (12.6 + halfLen).coerceIn(16.2, 21.0)
             val sunFrac = ((hr - sunrise) / (sunset - sunrise)).toFloat().coerceIn(0f, 1f)
@@ -246,6 +309,8 @@ class WidgetAiPill4x1 : AppWidgetProvider() {
             val pi = openMainPi(context, 7104, "ai_chat")
             for (id in ids) {
                 val rv = RemoteViews(context.packageName, R.layout.widget_ai_pill_4x1)
+                val custom = WidgetCustomPrefs.load(context)
+                rv.setTextViewText(R.id.wai_title, custom.aiPillPrompt)
                 rv.setTextColor(R.id.wai_title, cfg.textColor)
                 ExtraWidgetPrefs.applyBg(context, rv, cfg, 320f, 64f)
                 rv.setOnClickPendingIntent(R.id.wai_root, pi)
@@ -262,7 +327,14 @@ class WidgetDice2x2 : AppWidgetProvider() {
         if (intent.action == ACTION_ROLL) {
             val p = context.getSharedPreferences("classflow_dice_widget", Context.MODE_PRIVATE)
             val num = Random.nextInt(1, 7)
-            val game = GAMES[Random.nextInt(GAMES.size)]
+            val custom = WidgetCustomPrefs.load(context)
+            val pool = when (custom.dicePool) {
+                "board" -> GAMES_BOARD
+                "duels" -> GAMES_DUELS
+                "logic" -> GAMES_LOGIC
+                else -> GAMES
+            }
+            val game = pool[Random.nextInt(pool.size)]
             p.edit().putInt("num", num).putString("game", game).apply()
             val mgr = AppWidgetManager.getInstance(context)
             val ids = mgr.getAppWidgetIds(ComponentName(context, WidgetDice2x2::class.java))
@@ -279,6 +351,9 @@ class WidgetDice2x2 : AppWidgetProvider() {
             "Пинг-Понг", "Танки-дуэль", "Сумо-арена", "Реакция", "Дурак",
             "Гомоку", "Четыре в ряд", "Точки и квадраты"
         )
+        private val GAMES_BOARD = arrayOf("Шахматы", "Шашки", "Морской бой", "Отелло")
+        private val GAMES_DUELS = arrayOf("Аэрохоккей", "Пинг-Понг", "Танки-дуэль", "Сумо-арена", "Реакция")
+        private val GAMES_LOGIC = arrayOf("Дурак", "Гомоку", "Четыре в ряд", "Точки и квадраты")
 
         fun update(context: Context, mgr: AppWidgetManager, ids: IntArray) {
             val cfg = ExtraWidgetPrefs.load(context)
@@ -315,8 +390,9 @@ class WidgetSleepTimer2x1 : AppWidgetProvider() {
             ACTION_CYCLE -> {
                 val p = context.getSharedPreferences("classflow_sleep_widget", Context.MODE_PRIVATE)
                 val cur = p.getInt("mins", 0)
+                val defMin = WidgetCustomPrefs.load(context).sleepDefaultMins
                 val next = when (cur) {
-                    0 -> 15
+                    0 -> defMin
                     15 -> 30
                     30 -> 45
                     45 -> 60
@@ -386,7 +462,8 @@ class WidgetWeatherAqi2x2 : AppWidgetProvider() {
             val p = context.getSharedPreferences("classflow_weather_aqi", Context.MODE_PRIVATE)
             val temp = p.getString("temp", "—°") ?: "—°"
             val aqi = p.getString("aqi", "AQI —") ?: "AQI —"
-            val status = p.getString("status", "Бишкек") ?: "Бишкек"
+            val custom = WidgetCustomPrefs.load(context)
+            val status = p.getString("status", custom.weatherCity) ?: custom.weatherCity
             val refreshPi = PendingIntent.getBroadcast(
                 context, 7108,
                 Intent(context, WidgetWeatherAqi2x2::class.java).apply { action = ACTION_REFRESH },
@@ -406,10 +483,17 @@ class WidgetWeatherAqi2x2 : AppWidgetProvider() {
             }
         }
 
+        fun onRefreshNow(context: Context, mgr: AppWidgetManager, ids: IntArray) {
+            fetchAsync(context, mgr, ids)
+        }
+
         private fun fetchAsync(context: Context, mgr: AppWidgetManager, ids: IntArray) {
             Thread {
                 try {
-                    val wUrl = URL("https://api.open-meteo.com/v1/forecast?latitude=42.8746&longitude=74.5698&current=temperature_2m")
+                    val custom = WidgetCustomPrefs.load(context)
+                    val lat = String.format(Locale.US, "%.4f", custom.weatherLat)
+                    val lon = String.format(Locale.US, "%.4f", custom.weatherLon)
+                    val wUrl = URL("https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current=temperature_2m")
                     val connW = (wUrl.openConnection() as HttpURLConnection).apply {
                         connectTimeout = 5000
                         readTimeout = 5000
@@ -421,7 +505,7 @@ class WidgetWeatherAqi2x2 : AppWidgetProvider() {
 
                     var aqiStr = "AQI —"
                     try {
-                        val aUrl = URL("https://air-quality-api.open-meteo.com/v1/air-quality?latitude=42.8746&longitude=74.5698&current=european_aqi")
+                        val aUrl = URL("https://air-quality-api.open-meteo.com/v1/air-quality?latitude=$lat&longitude=$lon&current=european_aqi")
                         val connA = (aUrl.openConnection() as HttpURLConnection).apply {
                             connectTimeout = 5000
                             readTimeout = 5000
@@ -435,7 +519,7 @@ class WidgetWeatherAqi2x2 : AppWidgetProvider() {
                     context.getSharedPreferences("classflow_weather_aqi", Context.MODE_PRIVATE).edit()
                         .putString("temp", tStr)
                         .putString("aqi", aqiStr)
-                        .putString("status", "Бишкек · обн.")
+                        .putString("status", "${custom.weatherCity} · обн.")
                         .apply()
                     update(context, mgr, ids)
                 } catch (_: Exception) {
@@ -447,6 +531,13 @@ class WidgetWeatherAqi2x2 : AppWidgetProvider() {
 }
 
 object UtilityWidgetsUpdater {
+    fun refreshWeather(context: Context) {
+        val mgr = AppWidgetManager.getInstance(context)
+        val ids = mgr.getAppWidgetIds(ComponentName(context, WidgetWeatherAqi2x2::class.java))
+        if (ids.isNotEmpty()) {
+            WidgetWeatherAqi2x2.onRefreshNow(context, mgr, ids)
+        }
+    }
     fun updateAll(context: Context) {
         val mgr = AppWidgetManager.getInstance(context)
         fun ids(cls: Class<*>) = mgr.getAppWidgetIds(ComponentName(context, cls))

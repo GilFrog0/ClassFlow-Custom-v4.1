@@ -7,7 +7,7 @@
         <LinearLayout android:id="@+id/wsl_timer_btn" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center">
             <TextView android:id="@+id/wsl_timer" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Таймер: выкл" android:textColor="#FFFFFF" android:textSize="12sp" android:textStyle="bold" />
         </LinearLayout>
-        <View android:layout_width="1dp" android:layout_height="match_parent" android:layout_marginVertical="12dp" android:background="#33FFFFFF" />
+        <ImageView android:layout_width="1dp" android:layout_height="match_parent" android:layout_marginVertical="12dp" android:background="#33FFFFFF"  android:contentDescription="@null"/>
         <TextView android:id="@+id/wsl_vol_btn" android:layout_width="56dp" android:layout_height="match_parent" android:gravity="center" android:text="Звук" android:textColor="#93C5FD" android:textSize="12sp" android:textStyle="bold" />
     </LinearLayout>
 </FrameLayout>
