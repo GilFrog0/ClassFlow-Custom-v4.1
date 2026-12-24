@@ -12,6 +12,26 @@ import android.graphics.Shader
 import com.classflow.classflow.R
 
 object WidgetStyleGallery {
+    data class StyleInfo(val key: String, val title: String)
+
+    val styles: List<StyleInfo> = listOf(
+        StyleInfo("neon_cyber", "Неон Кибер"),
+        StyleInfo("liquid_glass", "Жидкое стекло"),
+        StyleInfo("aurora", "Аврора"),
+        StyleInfo("sakura_night", "Ночная сакура"),
+        StyleInfo("sunset", "Закат"),
+        StyleInfo("cosmic_nebula", "Космос"),
+        StyleInfo("winter_frost", "Мороз"),
+        StyleInfo("emerald_glow", "Изумруд"),
+        StyleInfo("crimson_energy", "Багряный"),
+        StyleInfo("obsidian_gold", "Чёрное золото"),
+        StyleInfo("lavender_mist", "Лаванда"),
+        StyleInfo("ocean_depth", "Океан"),
+        StyleInfo("carbon_stealth", "Карбон"),
+        StyleInfo("amber_glow", "Янтарь"),
+        StyleInfo("mono_silver", "Монохром")
+    )
+
     fun drawableFor(key: String?): Int? {
         if (key.isNullOrBlank() || key == "none") return null
         return when (key) {
