@@ -5,7 +5,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/classflow_models.dart';
 import '../data/widget_bg_styles.dart';
 import '../models/theme_settings.dart';
-import '../theme/palettes.dart';
 import '../utils/theme_helper.dart';
 import '../widgets/floating_nav_bar.dart';
 import '../widgets/themed_background.dart';
@@ -474,60 +473,6 @@ class _ModsScreenState extends State<ModsScreen> {
     }
   }
 
-
-  Widget _bgStyleStrip(String selected, ValueChanged<String> onPick) {
-    return SizedBox(
-      height: 74,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        itemCount: kWidgetBgStyles.length + 1,
-        separatorBuilder: (_, __) => const SizedBox(width: 8),
-        itemBuilder: (_, idx) {
-          final isNone = idx == 0;
-          final st = isNone ? null : kWidgetBgStyles[idx - 1];
-          final key = isNone ? 'none' : st!.key;
-          final label = isNone ? 'Стекло' : st!.label;
-          final active = selected == key;
-          return GestureDetector(
-            onTap: () => onPick(key),
-            child: Container(
-              width: 86,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: active ? Colors.white : Colors.white24,
-                  width: active ? 2.2 : 1,
-                ),
-                color: const Color(0xFF1E222B),
-                image: isNone
-                    ? null
-                    : DecorationImage(
-                        image: AssetImage(st!.assetPath),
-                        fit: BoxFit.cover,
-                      ),
-              ),
-              alignment: Alignment.bottomCenter,
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
-                decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.55),
-                  borderRadius: const BorderRadius.vertical(bottom: Radius.circular(12)),
-                ),
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700),
-                ),
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -1119,6 +1064,61 @@ class _ModConstructorScreenState extends State<_ModConstructorScreen> {
           ),
         );
       }).toList(),
+    );
+  }
+
+
+  Widget _bgStyleStrip(String selected, ValueChanged<String> onPick) {
+    return SizedBox(
+      height: 74,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: kWidgetBgStyles.length + 1,
+        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        itemBuilder: (_, idx) {
+          final isNone = idx == 0;
+          final st = isNone ? null : kWidgetBgStyles[idx - 1];
+          final key = isNone ? 'none' : st!.key;
+          final label = isNone ? 'Стекло' : st!.label;
+          final active = selected == key;
+          return GestureDetector(
+            onTap: () => onPick(key),
+            child: Container(
+              width: 86,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: active ? Colors.white : Colors.white24,
+                  width: active ? 2.2 : 1,
+                ),
+                color: const Color(0xFF1E222B),
+                image: isNone
+                    ? null
+                    : DecorationImage(
+                        image: AssetImage(st!.assetPath),
+                        fit: BoxFit.cover,
+                      ),
+              ),
+              alignment: Alignment.bottomCenter,
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.55),
+                  borderRadius: const BorderRadius.vertical(bottom: Radius.circular(12)),
+                ),
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
     );
   }
 
