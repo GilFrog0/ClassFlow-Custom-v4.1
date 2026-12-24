@@ -225,7 +225,7 @@ class WidgetsHubScreen extends StatefulWidget {
 }
 
 class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
-  static const _channel = MethodChannel('com.classflow.classflow/widget');
+  static const _channel = MethodChannel('com.classflow.app/widgets');
   int _tab = 0; // 0 = Главная, 1 = Настройки, 2 = Хотбар
   String _selectedSettingsTarget = 'folder'; // folder | extra | school | media
 
