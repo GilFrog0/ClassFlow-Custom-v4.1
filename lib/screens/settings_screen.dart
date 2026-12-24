@@ -434,6 +434,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     final items = [
       (
+        Icons.auto_awesome_rounded,
+        l.t('ИИ-ассистент и чат', 'AI Assistant & Chat'),
+        l.t('API-ключ, модель, профили подключения',
+            'API key, model, connection profiles',
+            kk: 'API кілті, модель, қосылым профильдері',
+            uk: 'API-ключ, модель, профілі підключення'),
+        () => setState(() => _activeSection = _SettingsSection.ai),
+      ),
+      (
         Icons.palette_outlined,
         l.t('Внешний вид и карточки', 'Appearance & Cards'),
         l.t('Тема ($themeName), цвет, скругление',
@@ -467,11 +476,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
       (
         Icons.app_shortcut_outlined,
         l.t('Иконка приложения', 'App Icon'),
-        l.t('5 стилей, включая Новогоднюю ($iconName)',
-            '5 styles, including New Year ($iconName)',
-            kk: 'Жаңа жылдықты қоса алғанда 5 стиль ($iconName)',
-            uk: '5 стилів, включно з Новорічною ($iconName)'),
-        () => setState(() => _activeSection = _SettingsSection.icons),
+        l.t('29 иконок в разделе Темы → Иконки ($iconName)',
+            '29 icons in Themes → Icons ($iconName)',
+            kk: '29 белгіше — Тақырыптар → Белгішелер ($iconName)',
+            uk: '29 іконок у розділі Теми → Іконки ($iconName)'),
+        widget.onOpenThemes,
       ),
       (
         Icons.access_time,
