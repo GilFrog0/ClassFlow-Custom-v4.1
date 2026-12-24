@@ -38,6 +38,9 @@ import com.classflow.classflow.widget.WidgetClock2x2
 import com.classflow.classflow.widget.WidgetMascot2x2
 import com.classflow.classflow.widget.WidgetSystem4x2
 import com.classflow.classflow.widget.WidgetTemp2x2
+import com.classflow.classflow.widget.MusicWidgetHelper
+import com.classflow.classflow.widget.MusicWidgetPrefs
+import com.classflow.classflow.widget.WidgetMusic4x1
 import com.classflow.classflow.widget.WidgetUpdater
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -52,8 +55,10 @@ class MainActivity : FlutterActivity() {
     private val channelName = "com.classflow.app/widgets"
     private val reqPickFont = 4401
     private val reqSaveText = 4402
+    private val reqPickJson = 4403
     private var pendingFontResult: MethodChannel.Result? = null
     private var pendingSaveResult: MethodChannel.Result? = null
+    private var pendingJsonResult: MethodChannel.Result? = null
     private var pendingSaveContent: String = ""
 
     private val maxFontBytes = 10L * 1024L * 1024L
@@ -110,6 +115,7 @@ class MainActivity : FlutterActivity() {
                         FolderWidgetUpdater.updateAll(this)
                         MediaWidgetUpdater.updateAll(this)
                         ExtraWidgetsUpdater.updateAll(this)
+                        MusicWidgetHelper.updateAll(this)
                         result.success(true)
                     }
                     "pinWidget" -> {
@@ -126,6 +132,7 @@ class MainActivity : FlutterActivity() {
                             "clock2x2" -> WidgetClock2x2::class.java
                             "calendar2x2" -> WidgetCalendar2x2::class.java
                             "mascot2x2" -> WidgetMascot2x2::class.java
+                            "music4x1" -> WidgetMusic4x1::class.java
                             else -> Widget4x2::class.java
                         }
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -222,7 +229,8 @@ class MainActivity : FlutterActivity() {
                             "alphaPercent" to cfg.alphaPercent,
                             "cornerDp" to cfg.cornerDp,
                             "accentColor" to cfg.accentColor,
-                            "textColor" to cfg.textColor
+                            "textColor" to cfg.textColor,
+                            "bgStyle" to cfg.bgStyle
                         ))
                     }
                     "saveExtraWidgetPrefs" -> {
@@ -231,8 +239,60 @@ class MainActivity : FlutterActivity() {
                         val corner = (call.argument<Number>("cornerDp")?.toInt()) ?: 24
                         val accent = (call.argument<Number>("accentColor")?.toInt()) ?: 0xFF3B82F6.toInt()
                         val text = (call.argument<Number>("textColor")?.toInt()) ?: 0xFFFFFFFF.toInt()
-                        ExtraWidgetPrefs.save(this, bg, alpha, corner, accent, text)
+                        val bgStyle = call.argument<String>("bgStyle") ?: "none"
+                        ExtraWidgetPrefs.save(this, bg, alpha, corner, accent, text, bgStyle)
                         ExtraWidgetsUpdater.updateAll(this)
+                        result.success(true)
+                    }
+                    "pickJsonFile" -> {
+                        if (pendingJsonResult != null) {
+                            result.error("BUSY", "Выбор файла уже открыт", null)
+                            return@setMethodCallHandler
+                        }
+                        pendingJsonResult = result
+                        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                            addCategory(Intent.CATEGORY_OPENABLE)
+                            type = "*/*"
+                        }
+                        @Suppress("DEPRECATION")
+                        startActivityForResult(intent, reqPickJson)
+                    }
+                    "getMusicWidgetPrefs" -> {
+                        val s = MusicWidgetPrefs.load(this)
+                        result.success(mapOf(
+                            "bgColor" to s.bgColor,
+                            "borderColor" to s.borderColor,
+                            "cornerDp" to s.cornerDp,
+                            "showArtist" to s.showArtist,
+                            "showCornerBadge" to s.showCornerBadge,
+                            "textColor" to s.textColor,
+                            "subTextColor" to s.subTextColor,
+                            "bgStyle" to s.bgStyle
+                        ))
+                    }
+                    "saveMusicWidgetPrefs" -> {
+                        val bg = (call.argument<Number>("bgColor")?.toInt()) ?: 0x3814161D.toInt()
+                        val border = (call.argument<Number>("borderColor")?.toInt()) ?: 0x38FFFFFF.toInt()
+                        val corner = (call.argument<Number>("cornerDp")?.toInt()) ?: 26
+                        val showArtist = call.argument<Boolean>("showArtist") ?: true
+                        val showBadge = call.argument<Boolean>("showCornerBadge") ?: true
+                        val text = (call.argument<Number>("textColor")?.toInt()) ?: 0xFFFFFFFF.toInt()
+                        val sub = (call.argument<Number>("subTextColor")?.toInt()) ?: 0xBFFFFFFF.toInt()
+                        val bgStyle = call.argument<String>("bgStyle") ?: "none"
+                        MusicWidgetPrefs.save(this, bg, border, corner, showArtist, showBadge, text, sub, bgStyle)
+                        MusicWidgetHelper.updateAll(this)
+                        result.success(true)
+                    }
+                    "resetMusicWidgetPrefs" -> {
+                        MusicWidgetPrefs.reset(this)
+                        MusicWidgetHelper.updateAll(this)
+                        result.success(true)
+                    }
+                    "isNotificationAccessEnabled" -> {
+                        result.success(MusicWidgetHelper.isNotificationAccessEnabled(this))
+                    }
+                    "openNotificationAccessSettings" -> {
+                        MusicWidgetHelper.openNotificationAccessSettings(this)
                         result.success(true)
                     }
                     "openMediaConfig" -> {
@@ -328,6 +388,19 @@ class MainActivity : FlutterActivity() {
                     return
                 }
                 res.success(mapOf("path" to outFile.absolutePath, "name" to name))
+            } catch (e: Exception) {
+                res.error("READ_ERR", e.message ?: "Ошибка чтения файла", null)
+            }
+        } else if (requestCode == reqPickJson) {
+            val res = pendingJsonResult ?: return
+            pendingJsonResult = null
+            if (resultCode != Activity.RESULT_OK || data?.data == null) {
+                res.success(null)
+                return
+            }
+            try {
+                val text = contentResolver.openInputStream(data.data!!)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                res.success(text)
             } catch (e: Exception) {
                 res.error("READ_ERR", e.message ?: "Ошибка чтения файла", null)
             }

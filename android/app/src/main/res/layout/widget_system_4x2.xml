@@ -1,9 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/ws_root"
     android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:id="@+id/w_bg"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitXY"
+        android:src="@drawable/cf_widget_card_bg"
+        android:contentDescription="" />
+
+<LinearLayout 
+    android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/cf_widget_card_bg"
     android:gravity="center_vertical"
     android:orientation="vertical"
     android:padding="14dp">
@@ -100,3 +111,4 @@
         android:progress="60"
         android:progressDrawable="@drawable/cf_widget_blue_bar" />
 </LinearLayout>
+</FrameLayout>

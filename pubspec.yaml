@@ -1,7 +1,7 @@
 name: classflow
 description: ClassFlow Custom — твой минималистичный помощник для школы, виджетов, модов и оффлайн-игр.
 publish_to: 'none'
-version: 2.4.0+6
+version: 2.6.0+8
 
 environment:
   sdk: '>=3.3.0 <4.0.0'
@@ -24,6 +24,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/icons/
+    - assets/widget_bgs/
   fonts:
     - family: ClassFlowSans
       fonts:

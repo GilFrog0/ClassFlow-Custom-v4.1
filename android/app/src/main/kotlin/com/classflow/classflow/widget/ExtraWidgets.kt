@@ -25,7 +25,8 @@ object ExtraWidgetPrefs {
         val alphaPercent: Int = 96,
         val cornerDp: Int = 24,
         val accentColor: Int = 0xFF3B82F6.toInt(),
-        val textColor: Int = 0xFFFFFFFF.toInt()
+        val textColor: Int = 0xFFFFFFFF.toInt(),
+        val bgStyle: String = "none"
     )
 
     fun load(context: Context): Config {
@@ -35,7 +36,8 @@ object ExtraWidgetPrefs {
             alphaPercent = p.getInt("alphaPercent", 96).coerceIn(15, 100),
             cornerDp = p.getInt("cornerDp", 24).coerceIn(4, 36),
             accentColor = p.getInt("accentColor", 0xFF3B82F6.toInt()),
-            textColor = p.getInt("textColor", 0xFFFFFFFF.toInt())
+            textColor = p.getInt("textColor", 0xFFFFFFFF.toInt()),
+            bgStyle = p.getString("bgStyle", "none") ?: "none"
         )
     }
 
@@ -45,7 +47,8 @@ object ExtraWidgetPrefs {
         alphaPercent: Int,
         cornerDp: Int,
         accentColor: Int,
-        textColor: Int
+        textColor: Int,
+        bgStyle: String = "none"
     ) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putInt("bgColor", bgColor)
@@ -53,7 +56,28 @@ object ExtraWidgetPrefs {
             .putInt("cornerDp", cornerDp.coerceIn(4, 36))
             .putInt("accentColor", accentColor)
             .putInt("textColor", textColor)
+            .putString("bgStyle", bgStyle)
             .apply()
+    }
+
+    fun applyBg(context: Context, rv: RemoteViews, cfg: Config, widthDp: Float, heightDp: Float) {
+        val alphaBg = Color.argb(
+            ((cfg.alphaPercent.coerceIn(15, 100) * 255) / 100),
+            Color.red(cfg.bgColor),
+            Color.green(cfg.bgColor),
+            Color.blue(cfg.bgColor)
+        )
+        val bmp = WidgetStyleGallery.render(
+            context = context,
+            bgStyle = cfg.bgStyle,
+            widthDp = widthDp,
+            heightDp = heightDp,
+            cornerDp = cfg.cornerDp,
+            fallbackBgColor = alphaBg,
+            borderColor = 0x2EFFFFFF,
+            alphaPercent = cfg.alphaPercent
+        )
+        rv.setImageViewBitmap(R.id.w_bg, bmp)
     }
 }
 
@@ -137,6 +161,7 @@ class WidgetTemp2x2 : AppWidgetProvider() {
                 rv.setTextViewText(R.id.wt_cpu_temp, cpuStr)
                 rv.setTextColor(R.id.wt_cpu_temp, cfg.accentColor)
                 rv.setProgressBar(R.id.wt_bar, 60, barVal, false)
+                ExtraWidgetPrefs.applyBg(context, rv, cfg, 160f, 160f)
                 rv.setOnClickPendingIntent(R.id.wt_root, pi)
                 mgr.updateAppWidget(id, rv)
             }
@@ -170,6 +195,7 @@ class WidgetSystem4x2 : AppWidgetProvider() {
                 rv.setTextViewText(R.id.ws_ram_val, ramStr)
                 rv.setTextColor(R.id.ws_ram_val, cfg.textColor)
                 rv.setProgressBar(R.id.ws_ram_bar, 100, ramPct, false)
+                ExtraWidgetPrefs.applyBg(context, rv, cfg, 320f, 160f)
                 rv.setOnClickPendingIntent(R.id.ws_root, pi)
                 mgr.updateAppWidget(id, rv)
             }
@@ -184,9 +210,11 @@ class WidgetClock2x2 : AppWidgetProvider() {
 
     companion object {
         fun update(context: Context, mgr: AppWidgetManager, ids: IntArray) {
+            val cfg = ExtraWidgetPrefs.load(context)
             val pi = DeviceStatsReader.openAppPending(context)
             for (id in ids) {
                 val rv = RemoteViews(context.packageName, R.layout.widget_clock_2x2)
+                ExtraWidgetPrefs.applyBg(context, rv, cfg, 160f, 160f)
                 rv.setOnClickPendingIntent(R.id.wc_root, pi)
                 mgr.updateAppWidget(id, rv)
             }
@@ -224,6 +252,7 @@ class WidgetCalendar2x2 : AppWidgetProvider() {
                 rv.setTextColor(R.id.wcal_day, cfg.textColor)
                 rv.setTextViewText(R.id.wcal_weekday, wd)
                 rv.setTextColor(R.id.wcal_weekday, softText)
+                ExtraWidgetPrefs.applyBg(context, rv, cfg, 160f, 160f)
                 rv.setOnClickPendingIntent(R.id.wcal_root, pi)
                 mgr.updateAppWidget(id, rv)
             }
@@ -238,9 +267,11 @@ class WidgetMascot2x2 : AppWidgetProvider() {
 
     companion object {
         fun update(context: Context, mgr: AppWidgetManager, ids: IntArray) {
+            val cfg = ExtraWidgetPrefs.load(context)
             val pi = DeviceStatsReader.openAppPending(context)
             for (id in ids) {
                 val rv = RemoteViews(context.packageName, R.layout.widget_mascot_2x2)
+                ExtraWidgetPrefs.applyBg(context, rv, cfg, 160f, 160f)
                 rv.setOnClickPendingIntent(R.id.wm_root, pi)
                 mgr.updateAppWidget(id, rv)
             }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/classflow_models.dart';
+import '../data/widget_bg_styles.dart';
 import '../models/theme_settings.dart';
 import '../theme/palettes.dart';
 import '../utils/theme_helper.dart';
@@ -44,6 +45,22 @@ class _WidgetCategory {
 }
 
 const _kCategories = <_WidgetCategory>[
+  _WidgetCategory(
+    id: 'music',
+    title: 'ЯНДЕКС МУЗЫКА',
+    sizesSummary: '4×1 · Прозрачное стекло, без обложки',
+    icon: Icons.music_note_rounded,
+    variants: [
+      _WidgetVariant(
+        sizeLabel: '4×1',
+        title: 'ЯНДЕКС МУЗЫКА 4×1',
+        subtitle: 'Стеклянный плеер без обложки: трек, артист, кнопки и угол со звездой',
+        pinKey: 'music4x1',
+        icon: Icons.music_note_rounded,
+        aspectRatio: 4.0,
+      ),
+    ],
+  ),
   _WidgetCategory(
     id: 'school',
     title: 'ШКОЛА',
@@ -232,6 +249,7 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
   // Active independent folder widgets from Kotlin
   List<Map<String, dynamic>> _folders = [];
   bool _loadingFolders = false;
+  bool _notifAccessGranted = false;
 
   // Extra widget customization prefs
   int _extraBg = 0xFF202126;
@@ -239,6 +257,7 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
   int _extraCorner = 24;
   int _extraAccent = 0xFF3B82F6;
   int _extraText = 0xFFFFFFFF;
+  String _extraBgStyle = 'none';
 
   @override
   void initState() {
@@ -256,6 +275,8 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
             .map((m) => Map<String, dynamic>.from(m))
             .toList();
       }
+      final na = await _channel.invokeMethod<bool>('isNotificationAccessEnabled');
+      if (na != null && mounted) _notifAccessGranted = na;
       final ep = await _channel.invokeMethod<Map<dynamic, dynamic>>('getExtraWidgetPrefs');
       if (ep != null && mounted) {
         _extraBg = (ep['bgColor'] as num?)?.toInt() ?? _extraBg;
@@ -263,6 +284,7 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
         _extraCorner = (ep['cornerDp'] as num?)?.toInt() ?? _extraCorner;
         _extraAccent = (ep['accentColor'] as num?)?.toInt() ?? _extraAccent;
         _extraText = (ep['textColor'] as num?)?.toInt() ?? _extraText;
+        _extraBgStyle = (ep['bgStyle'] as String?) ?? _extraBgStyle;
       }
     } catch (_) {}
     if (mounted) setState(() => _loadingFolders = false);
@@ -270,6 +292,20 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
 
   Future<void> _pin(String pinKey, String label) async {
     try {
+      if (pinKey == 'music4x1') {
+        final granted = await _channel.invokeMethod<bool>('isNotificationAccessEnabled') ?? false;
+        if (mounted) setState(() => _notifAccessGranted = granted);
+        if (!granted) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Включи доступ к уведомлениям для ClassFlow — сейчас открою настройки'),
+              ),
+            );
+          }
+          await _channel.invokeMethod<void>('openNotificationAccessSettings');
+        }
+      }
       final ok = await _channel.invokeMethod<bool>('pinWidget', {'size': pinKey});
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -305,6 +341,7 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
         'cornerDp': _extraCorner,
         'accentColor': _extraAccent,
         'textColor': _extraText,
+        'bgStyle': _extraBgStyle,
       });
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -395,6 +432,7 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
                 MaterialPageRoute(
                   builder: (_) => ModsScreen(
                     settings: widget.settings,
+                    onUpdateTheme: widget.onUpdateTheme,
                   ),
                 ),
               );
@@ -523,6 +561,7 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
       ('folder', 'Папки', Icons.folder_rounded),
       ('extra', 'Экстра', Icons.widgets_rounded),
       ('media', 'Галерея', Icons.photo_rounded),
+      ('music', 'Музыка', Icons.music_note_rounded),
       ('school', 'Школа', Icons.school_rounded),
     ];
 
@@ -593,6 +632,7 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
             'folder' => _folderSettingsCard(p),
             'extra' => _extraSettingsCard(p),
             'media' => _mediaSettingsCard(p),
+            'music' => _musicSettingsCard(p),
             _ => _schoolSettingsCard(p),
           },
         ),
@@ -727,6 +767,13 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
             color: Color(_extraBg).withValues(alpha: _extraAlpha / 100.0),
             borderRadius: BorderRadius.circular(_extraCorner.toDouble()),
             border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+            image: findWidgetBgStyle(_extraBgStyle) != null
+                ? DecorationImage(
+                    image: AssetImage(findWidgetBgStyle(_extraBgStyle)!.assetPath),
+                    fit: BoxFit.cover,
+                    colorFilter: ColorFilter.mode(Colors.black.withValues(alpha: 0.25), BlendMode.darken),
+                  )
+                : null,
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -764,6 +811,51 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
           ),
         ),
         const SizedBox(height: 16),
+        Text('Готовый фон (15 стилей)', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.muted)),
+        const SizedBox(height: 8),
+        SizedBox(
+          height: 70,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: kWidgetBgStyles.length + 1,
+            separatorBuilder: (_, __) => const SizedBox(width: 8),
+            itemBuilder: (_, idx) {
+              final isNone = idx == 0;
+              final st = isNone ? null : kWidgetBgStyles[idx - 1];
+              final key = isNone ? 'none' : st!.key;
+              final active = _extraBgStyle == key;
+              return GestureDetector(
+                onTap: () => setState(() => _extraBgStyle = key),
+                child: Container(
+                  width: 82,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: active ? Colors.white : Colors.white24, width: active ? 2.2 : 1),
+                    color: const Color(0xFF1E222B),
+                    image: isNone ? null : DecorationImage(image: AssetImage(st!.assetPath), fit: BoxFit.cover),
+                  ),
+                  alignment: Alignment.bottomCenter,
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.55),
+                      borderRadius: const BorderRadius.vertical(bottom: Radius.circular(12)),
+                    ),
+                    child: Text(
+                      isNone ? 'Цвет' : st!.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: 14),
         Text('Цвет акцента', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.muted)),
         const SizedBox(height: 8),
         Wrap(
@@ -858,6 +950,48 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
             style: FilledButton.styleFrom(backgroundColor: p.accent),
             icon: const Icon(Icons.check_rounded),
             label: const Text('Применить ко всем экстра-виджетам'),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _musicSettingsCard(ThemePalette p) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Яндекс Музыка 4×1 (стекло)',
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.onBg),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          _notifAccessGranted
+              ? 'Доступ к уведомлениям включён — виджет читает трек, артиста и кнопки Яндекс Музыки.'
+              : 'Нужен доступ к уведомлениям, чтобы перехватывать текущий трек и кнопки плеера.',
+          style: TextStyle(fontSize: 12.5, color: _notifAccessGranted ? const Color(0xFF4ADE80) : p.muted),
+        ),
+        const SizedBox(height: 14),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            onPressed: () async {
+              try {
+                await _channel.invokeMethod<void>('openNotificationAccessSettings');
+              } catch (_) {}
+            },
+            style: FilledButton.styleFrom(backgroundColor: p.accent),
+            icon: Icon(_notifAccessGranted ? Icons.check_circle_rounded : Icons.settings_rounded),
+            label: Text(_notifAccessGranted ? 'Открыть настройки доступа' : 'Включить доступ автоматически'),
+          ),
+        ),
+        const SizedBox(height: 10),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            onPressed: () => _pin('music4x1', 'ЯНДЕКС МУЗЫКА 4×1'),
+            icon: const Icon(Icons.add_rounded),
+            label: const Text('Добавить виджет 4×1 на рабочий стол'),
           ),
         ),
       ],

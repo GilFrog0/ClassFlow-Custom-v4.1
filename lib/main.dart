@@ -307,7 +307,10 @@ class _ClassFlowAppState extends State<ClassFlowApp>
       MaterialPageRoute<void>(
         builder: (_) => ValueListenableBuilder<AppSettings>(
           valueListenable: _settingsNotifier,
-          builder: (_, live, __) => ModsScreen(settings: live),
+          builder: (_, live, __) => ModsScreen(
+            settings: live,
+            onUpdateTheme: _updateThemeSettings,
+          ),
         ),
       ),
     );

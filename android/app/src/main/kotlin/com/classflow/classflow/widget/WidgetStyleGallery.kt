@@ -1,0 +1,110 @@
+package com.classflow.classflow.widget
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.BitmapShader
+import android.graphics.Canvas
+import android.graphics.Matrix
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.Shader
+import com.classflow.classflow.R
+
+object WidgetStyleGallery {
+    fun drawableFor(key: String?): Int? {
+        if (key.isNullOrBlank() || key == "none") return null
+        return when (key) {
+            "neon_cyber" -> R.drawable.cf_bg_neon_cyber
+            "liquid_glass" -> R.drawable.cf_bg_liquid_glass
+            "aurora" -> R.drawable.cf_bg_aurora
+            "sakura_night" -> R.drawable.cf_bg_sakura_night
+            "sunset" -> R.drawable.cf_bg_sunset
+            "cosmic_nebula" -> R.drawable.cf_bg_cosmic_nebula
+            "winter_frost" -> R.drawable.cf_bg_winter_frost
+            "emerald_glow" -> R.drawable.cf_bg_emerald_glow
+            "crimson_energy" -> R.drawable.cf_bg_crimson_energy
+            "obsidian_gold" -> R.drawable.cf_bg_obsidian_gold
+            "lavender_mist" -> R.drawable.cf_bg_lavender_mist
+            "ocean_depth" -> R.drawable.cf_bg_ocean_depth
+            "carbon_stealth" -> R.drawable.cf_bg_carbon_stealth
+            "amber_glow" -> R.drawable.cf_bg_amber_glow
+            "mono_silver" -> R.drawable.cf_bg_mono_silver
+            else -> null
+        }
+    }
+
+    fun render(
+        context: Context,
+        bgStyle: String?,
+        widthDp: Float,
+        heightDp: Float,
+        cornerDp: Int,
+        fallbackBgColor: Int,
+        borderColor: Int,
+        alphaPercent: Int = 96
+    ): Bitmap {
+        val dm = context.resources.displayMetrics
+        val w = (widthDp * dm.density).toInt().coerceIn(120, 640)
+        val h = (heightDp * dm.density).toInt().coerceIn(80, 420)
+        val r = cornerDp * dm.density
+        val stroke = (1.1f * dm.density).coerceAtLeast(1f)
+
+        val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(out)
+        val rect = RectF(stroke / 2f, stroke / 2f, w - stroke / 2f, h - stroke / 2f)
+
+        val resId = drawableFor(bgStyle)
+        var drewImage = false
+        if (resId != null) {
+            try {
+                val opts = BitmapFactory.Options().apply {
+                    inSampleSize = 1
+                    inPreferredConfig = Bitmap.Config.ARGB_8888
+                }
+                val src = BitmapFactory.decodeResource(context.resources, resId, opts)
+                if (src != null) {
+                    // Center-crop scale to fill widget rect cleanly with zero stretching
+                    val scale = maxOf(w.toFloat() / src.width.toFloat(), h.toFloat() / src.height.toFloat())
+                    val dx = (w - src.width * scale) * 0.5f
+                    val dy = (h - src.height * scale) * 0.5f
+                    val matrix = Matrix().apply {
+                        setScale(scale, scale)
+                        postTranslate(dx, dy)
+                    }
+                    val shader = BitmapShader(src, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply {
+                        setLocalMatrix(matrix)
+                    }
+                    val imgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        this.shader = shader
+                        alpha = ((alphaPercent.coerceIn(20, 100) * 255) / 100)
+                    }
+                    canvas.drawRoundRect(rect, r, r, imgPaint)
+                    // Gentle dark scrim so white text stays crisp on every style
+                    val scrim = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        color = 0x33000000
+                    }
+                    canvas.drawRoundRect(rect, r, r, scrim)
+                    src.recycle()
+                    drewImage = true
+                }
+            } catch (_: Exception) {}
+        }
+
+        if (!drewImage) {
+            val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.FILL
+                color = fallbackBgColor
+            }
+            canvas.drawRoundRect(rect, r, r, fill)
+        }
+
+        val rim = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = stroke
+            color = borderColor
+        }
+        canvas.drawRoundRect(rect, r, r, rim)
+        return out
+    }
+}
