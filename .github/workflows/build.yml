@@ -40,7 +40,7 @@ jobs:
 
       - name: Decode keystore (skipped when KEYSTORE_BASE64 is not set)
         if: env.KEYSTORE_BASE64 != ''
-        run: echo "$KEYSTORE_BASE64" | base64 -d > android/app/classflow-release.jks
+        run: echo "$KEYSTORE_BASE64" | tr -d "[:space:]" | base64 -d > android/app/classflow-release.jks
 
       - name: Build release APK
         env:
