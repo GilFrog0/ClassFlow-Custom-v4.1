@@ -38,21 +38,35 @@ jobs:
       - name: Analyze Dart code
         run: flutter analyze
 
-      - name: Decode keystore (skipped when KEYSTORE_BASE64 is not set)
-        if: env.KEYSTORE_BASE64 != ''
+      - name: Decode keystore (skipped when no keystore secret is set)
+        env:
+          KS1: ${{ secrets.KEYSTORE_B64_1 }}
+          KS2: ${{ secrets.KEYSTORE_B64_2 }}
+          KS3: ${{ secrets.KEYSTORE_B64_3 }}
+          KS4: ${{ secrets.KEYSTORE_B64_4 }}
+          KS5: ${{ secrets.KEYSTORE_B64_5 }}
         run: |
           python3 - << 'PY'
           import os, re, base64, sys
-          raw = os.environ.get("KEYSTORE_BASE64", "")
+          parts = [os.environ.get(f"KS{i}", "") for i in range(1, 6)]
+          if any(parts):
+              raw = "".join(parts)
+              src = "KEYSTORE_B64_1..5"
+          else:
+              raw = os.environ.get("KEYSTORE_BASE64", "")
+              src = "KEYSTORE_BASE64"
+          if not raw:
+              print("No keystore secret set, skipping.")
+              sys.exit(0)
           clean = re.sub(r"[^A-Za-z0-9+/=]", "", raw)
-          print(f"KEYSTORE_BASE64 raw_len={len(raw)} clean_len={len(clean)} mod4={len(clean) % 4} eq_count={clean.count('=')}")
-          if len(clean) == 0 or len(clean) % 4 != 0:
-              print("ERROR: KEYSTORE_BASE64 truncated or corrupted on paste (expected clean_len=3540, mod4=0)")
+          print(f"{src} raw_len={len(raw)} clean_len={len(clean)} mod4={len(clean) % 4} eq_count={clean.count('=')}")
+          if len(clean) != 3540 or len(clean) % 4 != 0:
+              print("ERROR: keystore base64 length mismatch (expected 3540).")
               sys.exit(1)
           data = base64.b64decode(clean, validate=True)
           with open("android/app/classflow-release.jks", "wb") as f:
               f.write(data)
-          print(f"OK: decoded {len(data)} bytes to android/app/classflow-release.jks")
+          print(f"OK: decoded {len(data)} bytes from {src}")
           PY
 
       - name: Build release APK
