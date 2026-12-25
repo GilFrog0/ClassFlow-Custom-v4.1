@@ -241,10 +241,12 @@ class MainActivity : FlutterActivity() {
                     }
                     "openFolderConfig" -> {
                         val wid = call.argument<Int>("widgetId")
+                        val isContainer = call.argument<Boolean>("isContainer") ?: false
                         val intent = Intent(this, FolderConfigActivity::class.java).apply {
                             if (wid != null && wid != AppWidgetManager.INVALID_APPWIDGET_ID) {
                                 putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, wid)
                             }
+                            putExtra("cf_is_container", isContainer)
                         }
                         startActivity(intent)
                         result.success(true)
@@ -254,10 +256,12 @@ class MainActivity : FlutterActivity() {
                         result.success(mapOf(
                             "bgColor" to cfg.bgColor,
                             "alphaPercent" to cfg.alphaPercent,
+                            "borderAlphaPercent" to cfg.borderAlphaPercent,
                             "cornerDp" to cfg.cornerDp,
                             "accentColor" to cfg.accentColor,
                             "textColor" to cfg.textColor,
-                            "bgStyle" to cfg.bgStyle
+                            "bgStyle" to cfg.bgStyle,
+                            "frostedGlass" to cfg.frostedGlass
                         ))
                     }
                     "saveExtraWidgetPrefs" -> {
@@ -267,10 +271,39 @@ class MainActivity : FlutterActivity() {
                         val accent = (call.argument<Number>("accentColor")?.toInt()) ?: 0xFF3B82F6.toInt()
                         val text = (call.argument<Number>("textColor")?.toInt()) ?: 0xFFFFFFFF.toInt()
                         val bgStyle = call.argument<String>("bgStyle") ?: "none"
-                        ExtraWidgetPrefs.save(this, bg, alpha, corner, accent, text, bgStyle)
+                        val borderAlpha = (call.argument<Number>("borderAlphaPercent")?.toInt()) ?: 10
+                        val frostedGlass = call.argument<Boolean>("frostedGlass") ?: false
+                        ExtraWidgetPrefs.save(this, bg, alpha, corner, accent, text, bgStyle, borderAlpha, frostedGlass)
                         ExtraWidgetsUpdater.updateAll(this)
                         UtilityWidgetsUpdater.updateAll(this)
                         SplitFolderUpdater.updateAll(this)
+                        result.success(true)
+                    }
+                    "getWidgetStyleOverride" -> {
+                        val key = call.argument<String>("widgetKey") ?: ""
+                        val cfg = ExtraWidgetPrefs.loadFor(this, key)
+                        result.success(mapOf(
+                            "enabled" to cfg.isCustomOverride,
+                            "alphaPercent" to cfg.alphaPercent,
+                            "borderAlphaPercent" to cfg.borderAlphaPercent,
+                            "cornerDp" to cfg.cornerDp,
+                            "accentColor" to cfg.accentColor
+                        ))
+                    }
+                    "saveWidgetStyleOverride" -> {
+                        val key = call.argument<String>("widgetKey") ?: ""
+                        val enabled = call.argument<Boolean>("enabled") ?: false
+                        val alpha = (call.argument<Number>("alphaPercent")?.toInt()) ?: 88
+                        val borderAlpha = (call.argument<Number>("borderAlphaPercent")?.toInt()) ?: 10
+                        val corner = (call.argument<Number>("cornerDp")?.toInt()) ?: 24
+                        val accent = call.argument<Number>("accentColor")?.toInt()
+                        if (enabled) {
+                            ExtraWidgetPrefs.saveFor(this, key, true, alpha, borderAlpha, corner, accent)
+                        } else {
+                            ExtraWidgetPrefs.clearFor(this, key)
+                        }
+                        ExtraWidgetsUpdater.updateAll(this)
+                        UtilityWidgetsUpdater.updateAll(this)
                         result.success(true)
                     }
                     "getWidgetCustomPrefs" -> {

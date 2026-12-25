@@ -54,6 +54,27 @@ object WidgetStyleGallery {
         }
     }
 
+    @Volatile
+    private var cachedNoise: Bitmap? = null
+
+    private fun getFrostedNoise(): Bitmap {
+        cachedNoise?.let { if (!it.isRecycled) return it }
+        val size = 128
+        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        var seed = 0x5A17C39B
+        val pixels = IntArray(size * size)
+        for (i in pixels.indices) {
+            seed = seed * 1664525 + 1013904223
+            val v = (seed ushr 24) and 0xFF
+            val bright = if (v > 128) 255 else 0
+            val a = ((v and 0x3F) * 16) / 63 // subtle 0..16 alpha matte grain
+            pixels[i] = (a shl 24) or (bright shl 16) or (bright shl 8) or bright
+        }
+        bmp.setPixels(pixels, 0, size, 0, 0, size, size)
+        cachedNoise = bmp
+        return bmp
+    }
+
     fun render(
         context: Context,
         bgStyle: String?,
@@ -62,13 +83,14 @@ object WidgetStyleGallery {
         cornerDp: Int,
         fallbackBgColor: Int,
         borderColor: Int,
-        alphaPercent: Int = 96
+        alphaPercent: Int = 96,
+        frosted: Boolean = false
     ): Bitmap {
         val dm = context.resources.displayMetrics
         val w = (widthDp * dm.density).toInt().coerceIn(120, 640)
         val h = (heightDp * dm.density).toInt().coerceIn(80, 420)
         val r = cornerDp * dm.density
-        val stroke = (1.1f * dm.density).coerceAtLeast(1f)
+        val stroke = (0.85f * dm.density).coerceAtLeast(1f)
 
         val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(out)
@@ -119,12 +141,53 @@ object WidgetStyleGallery {
             canvas.drawRoundRect(rect, r, r, fill)
         }
 
-        val rim = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = stroke
-            color = borderColor
+        if (frosted) {
+            // Soft diagonal frosted glass sheen
+            val sheen = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                shader = android.graphics.LinearGradient(
+                    0f, 0f, w.toFloat(), h.toFloat(),
+                    intArrayOf(
+                        android.graphics.Color.argb(46, 255, 255, 255),
+                        android.graphics.Color.argb(14, 255, 255, 255),
+                        android.graphics.Color.argb(8, 255, 255, 255),
+                        android.graphics.Color.argb(26, 255, 255, 255)
+                    ),
+                    floatArrayOf(0f, 0.35f, 0.72f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+            }
+            canvas.drawRoundRect(rect, r, r, sheen)
+
+            // Fine matte micro-grain texture (cached once)
+            val noiseShader = BitmapShader(getFrostedNoise(), Shader.TileMode.REPEAT, Shader.TileMode.REPEAT)
+            val grainPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                shader = noiseShader
+                alpha = 210
+            }
+            canvas.drawRoundRect(rect, r, r, grainPaint)
+
+            // Delicate top specular highlight
+            val topHighlight = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = stroke
+                shader = android.graphics.LinearGradient(
+                    0f, 0f, 0f, h.toFloat() * 0.55f,
+                    android.graphics.Color.argb(64, 255, 255, 255),
+                    android.graphics.Color.argb(0, 255, 255, 255),
+                    Shader.TileMode.CLAMP
+                )
+            }
+            canvas.drawRoundRect(rect, r, r, topHighlight)
         }
-        canvas.drawRoundRect(rect, r, r, rim)
+
+        if (android.graphics.Color.alpha(borderColor) > 0) {
+            val rim = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = stroke
+                color = borderColor
+            }
+            canvas.drawRoundRect(rect, r, r, rim)
+        }
         return out
     }
 }

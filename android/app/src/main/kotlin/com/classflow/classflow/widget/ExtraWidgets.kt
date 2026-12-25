@@ -19,26 +19,74 @@ import java.util.Locale
 
 object ExtraWidgetPrefs {
     private const val PREFS = "classflow_extra_widgets"
+    private const val OVERRIDE_PREFIX = "ov_"
 
     data class Config(
         val bgColor: Int = 0xFF202126.toInt(),
-        val alphaPercent: Int = 96,
+        val alphaPercent: Int = 88,
+        val borderAlphaPercent: Int = 10,
         val cornerDp: Int = 24,
         val accentColor: Int = 0xFF3B82F6.toInt(),
         val textColor: Int = 0xFFFFFFFF.toInt(),
-        val bgStyle: String = "none"
+        val bgStyle: String = "none",
+        val frostedGlass: Boolean = false,
+        val isCustomOverride: Boolean = false
     )
 
     fun load(context: Context): Config {
         val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         return Config(
             bgColor = p.getInt("bgColor", 0xFF202126.toInt()),
-            alphaPercent = p.getInt("alphaPercent", 96).coerceIn(15, 100),
-            cornerDp = p.getInt("cornerDp", 24).coerceIn(4, 36),
+            alphaPercent = p.getInt("alphaPercent", 88).coerceIn(0, 100),
+            borderAlphaPercent = p.getInt("borderAlphaPercent", 10).coerceIn(0, 100),
+            cornerDp = p.getInt("cornerDp", 24).coerceIn(0, 36),
             accentColor = p.getInt("accentColor", 0xFF3B82F6.toInt()),
             textColor = p.getInt("textColor", 0xFFFFFFFF.toInt()),
-            bgStyle = p.getString("bgStyle", "none") ?: "none"
+            bgStyle = p.getString("bgStyle", "none") ?: "none",
+            frostedGlass = p.getBoolean("frostedGlass", false),
+            isCustomOverride = false
         )
+    }
+
+    /** Load per-widget custom sliders if enabled, otherwise inherit global style. */
+    fun loadFor(context: Context, widgetKey: String): Config {
+        val base = load(context)
+        val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val pre = OVERRIDE_PREFIX + widgetKey + "_"
+        if (!p.getBoolean(pre + "enabled", false)) return base
+        return base.copy(
+            alphaPercent = p.getInt(pre + "alphaPercent", base.alphaPercent).coerceIn(0, 100),
+            borderAlphaPercent = p.getInt(pre + "borderAlphaPercent", base.borderAlphaPercent).coerceIn(0, 100),
+            cornerDp = p.getInt(pre + "cornerDp", base.cornerDp).coerceIn(0, 36),
+            accentColor = p.getInt(pre + "accentColor", base.accentColor),
+            isCustomOverride = true
+        )
+    }
+
+    fun saveFor(
+        context: Context,
+        widgetKey: String,
+        enabled: Boolean,
+        alphaPercent: Int,
+        borderAlphaPercent: Int,
+        cornerDp: Int,
+        accentColor: Int? = null
+    ) {
+        val pre = OVERRIDE_PREFIX + widgetKey + "_"
+        val ed = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putBoolean(pre + "enabled", enabled)
+            .putInt(pre + "alphaPercent", alphaPercent.coerceIn(0, 100))
+            .putInt(pre + "borderAlphaPercent", borderAlphaPercent.coerceIn(0, 100))
+            .putInt(pre + "cornerDp", cornerDp.coerceIn(0, 36))
+        if (accentColor != null) ed.putInt(pre + "accentColor", accentColor)
+        ed.apply()
+    }
+
+    fun clearFor(context: Context, widgetKey: String) {
+        val pre = OVERRIDE_PREFIX + widgetKey + "_"
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putBoolean(pre + "enabled", false)
+            .apply()
     }
 
     fun save(
@@ -48,25 +96,31 @@ object ExtraWidgetPrefs {
         cornerDp: Int,
         accentColor: Int,
         textColor: Int,
-        bgStyle: String = "none"
+        bgStyle: String = "none",
+        borderAlphaPercent: Int = 10,
+        frostedGlass: Boolean = false
     ) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putInt("bgColor", bgColor)
-            .putInt("alphaPercent", alphaPercent.coerceIn(15, 100))
-            .putInt("cornerDp", cornerDp.coerceIn(4, 36))
+            .putInt("alphaPercent", alphaPercent.coerceIn(0, 100))
+            .putInt("borderAlphaPercent", borderAlphaPercent.coerceIn(0, 100))
+            .putInt("cornerDp", cornerDp.coerceIn(0, 36))
             .putInt("accentColor", accentColor)
             .putInt("textColor", textColor)
             .putString("bgStyle", bgStyle)
+            .putBoolean("frostedGlass", frostedGlass)
             .apply()
     }
 
     fun applyBg(context: Context, rv: RemoteViews, cfg: Config, widthDp: Float, heightDp: Float) {
         val alphaBg = Color.argb(
-            ((cfg.alphaPercent.coerceIn(15, 100) * 255) / 100),
+            ((cfg.alphaPercent.coerceIn(0, 100) * 255) / 100),
             Color.red(cfg.bgColor),
             Color.green(cfg.bgColor),
             Color.blue(cfg.bgColor)
         )
+        val borderAlpha = ((cfg.borderAlphaPercent.coerceIn(0, 100) * 255) / 100)
+        val borderCol = Color.argb(borderAlpha, 255, 255, 255)
         val bmp = WidgetStyleGallery.render(
             context = context,
             bgStyle = cfg.bgStyle,
@@ -74,8 +128,9 @@ object ExtraWidgetPrefs {
             heightDp = heightDp,
             cornerDp = cfg.cornerDp,
             fallbackBgColor = alphaBg,
-            borderColor = 0x2EFFFFFF,
-            alphaPercent = cfg.alphaPercent
+            borderColor = borderCol,
+            alphaPercent = cfg.alphaPercent,
+            frosted = cfg.frostedGlass
         )
         rv.setImageViewBitmap(R.id.w_bg, bmp)
     }
@@ -149,7 +204,7 @@ class WidgetTemp2x2 : AppWidgetProvider() {
     companion object {
         fun update(context: Context, mgr: AppWidgetManager, ids: IntArray) {
             val s = DeviceStatsReader.read(context)
-            val cfg = ExtraWidgetPrefs.load(context)
+            val cfg = ExtraWidgetPrefs.loadFor(context, "temp")
             val batStr = if (s.batteryTempC != null) String.format(Locale.US, "%.0f°C", s.batteryTempC) else "Н/Д"
             val cpuStr = if (s.cpuTempC != null) String.format(Locale.US, "%.0f°C", s.cpuTempC) else "Н/Д"
             val barVal = (s.cpuTempC ?: s.batteryTempC ?: 30.0).toInt().coerceIn(0, 60)
@@ -177,7 +232,7 @@ class WidgetSystem4x2 : AppWidgetProvider() {
     companion object {
         fun update(context: Context, mgr: AppWidgetManager, ids: IntArray) {
             val s = DeviceStatsReader.read(context)
-            val cfg = ExtraWidgetPrefs.load(context)
+            val cfg = ExtraWidgetPrefs.loadFor(context, "system")
             val batTempStr = if (s.batteryTempC != null) String.format(Locale.US, "%.0f°C", s.batteryTempC) else "Н/Д"
             val cpuStr = if (s.cpuTempC != null) String.format(Locale.US, "%.0f°C", s.cpuTempC) else "Н/Д"
             val cpuBar = (s.cpuTempC ?: s.batteryTempC ?: 35.0).toInt().coerceIn(0, 100)
@@ -210,7 +265,7 @@ class WidgetClock2x2 : AppWidgetProvider() {
 
     companion object {
         fun update(context: Context, mgr: AppWidgetManager, ids: IntArray) {
-            val cfg = ExtraWidgetPrefs.load(context)
+            val cfg = ExtraWidgetPrefs.loadFor(context, "clock")
             val pi = DeviceStatsReader.openAppPending(context)
             for (id in ids) {
                 val rv = RemoteViews(context.packageName, R.layout.widget_clock_2x2)
@@ -237,7 +292,7 @@ class WidgetCalendar2x2 : AppWidgetProvider() {
         )
 
         fun update(context: Context, mgr: AppWidgetManager, ids: IntArray) {
-            val cfg = ExtraWidgetPrefs.load(context)
+            val cfg = ExtraWidgetPrefs.loadFor(context, "calendar")
             val cal = Calendar.getInstance()
             val m = months[cal.get(Calendar.MONTH).coerceIn(0, 11)]
             val d = cal.get(Calendar.DAY_OF_MONTH).toString()
@@ -267,7 +322,7 @@ class WidgetMascot2x2 : AppWidgetProvider() {
 
     companion object {
         fun update(context: Context, mgr: AppWidgetManager, ids: IntArray) {
-            val cfg = ExtraWidgetPrefs.load(context)
+            val cfg = ExtraWidgetPrefs.loadFor(context, "mascot")
             val pi = DeviceStatsReader.openAppPending(context)
             for (id in ids) {
                 val rv = RemoteViews(context.packageName, R.layout.widget_mascot_2x2)

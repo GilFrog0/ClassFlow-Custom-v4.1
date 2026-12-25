@@ -105,7 +105,7 @@ class WidgetProgress2x2 : AppWidgetProvider() {
     override fun onUpdate(context: Context, mgr: AppWidgetManager, ids: IntArray) = update(context, mgr, ids)
     companion object {
         fun update(context: Context, mgr: AppWidgetManager, ids: IntArray) {
-            val cfg = ExtraWidgetPrefs.load(context)
+            val cfg = ExtraWidgetPrefs.loadFor(context, "progress")
             val cal = Calendar.getInstance()
             val dayOfYear = cal.get(Calendar.DAY_OF_YEAR)
             val maxDays = cal.getActualMaximum(Calendar.DAY_OF_YEAR).coerceAtLeast(365)
@@ -145,7 +145,7 @@ class WidgetSunMoon2x2 : AppWidgetProvider() {
     override fun onUpdate(context: Context, mgr: AppWidgetManager, ids: IntArray) = update(context, mgr, ids)
     companion object {
         fun update(context: Context, mgr: AppWidgetManager, ids: IntArray) {
-            val cfg = ExtraWidgetPrefs.load(context)
+            val cfg = ExtraWidgetPrefs.loadFor(context, "sun_moon")
             val cal = Calendar.getInstance()
             val hr = cal.get(Calendar.HOUR_OF_DAY) + cal.get(Calendar.MINUTE) / 60.0
             val custom = WidgetCustomPrefs.load(context)
@@ -218,7 +218,7 @@ class WidgetBatteryRings4x1 : AppWidgetProvider() {
     override fun onUpdate(context: Context, mgr: AppWidgetManager, ids: IntArray) = update(context, mgr, ids)
     companion object {
         fun update(context: Context, mgr: AppWidgetManager, ids: IntArray) {
-            val cfg = ExtraWidgetPrefs.load(context)
+            val cfg = ExtraWidgetPrefs.loadFor(context, "battery")
             val bm = context.applicationContext.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
             val level = bm?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
             val scale = bm?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
@@ -305,7 +305,7 @@ class WidgetAiPill4x1 : AppWidgetProvider() {
     override fun onUpdate(context: Context, mgr: AppWidgetManager, ids: IntArray) = update(context, mgr, ids)
     companion object {
         fun update(context: Context, mgr: AppWidgetManager, ids: IntArray) {
-            val cfg = ExtraWidgetPrefs.load(context)
+            val cfg = ExtraWidgetPrefs.loadFor(context, "ai_pill")
             val pi = openMainPi(context, 7104, "ai_chat")
             for (id in ids) {
                 val rv = RemoteViews(context.packageName, R.layout.widget_ai_pill_4x1)
@@ -356,7 +356,7 @@ class WidgetDice2x2 : AppWidgetProvider() {
         private val GAMES_LOGIC = arrayOf("Дурак", "Гомоку", "Четыре в ряд", "Точки и квадраты")
 
         fun update(context: Context, mgr: AppWidgetManager, ids: IntArray) {
-            val cfg = ExtraWidgetPrefs.load(context)
+            val cfg = ExtraWidgetPrefs.loadFor(context, "dice")
             val p = context.getSharedPreferences("classflow_dice_widget", Context.MODE_PRIVATE)
             val num = p.getInt("num", 6)
             val game = p.getString("game", "Нажми, чтобы бросить") ?: "Нажми"
@@ -413,7 +413,7 @@ class WidgetSleepTimer2x1 : AppWidgetProvider() {
         const val ACTION_CYCLE = "com.classflow.classflow.SLEEP_CYCLE"
 
         fun update(context: Context, mgr: AppWidgetManager, ids: IntArray) {
-            val cfg = ExtraWidgetPrefs.load(context)
+            val cfg = ExtraWidgetPrefs.loadFor(context, "sleep")
             val mins = context.getSharedPreferences("classflow_sleep_widget", Context.MODE_PRIVATE).getInt("mins", 0)
             val volPi = PendingIntent.getBroadcast(
                 context, 7106,
@@ -458,7 +458,7 @@ class WidgetWeatherAqi2x2 : AppWidgetProvider() {
         const val ACTION_REFRESH = "com.classflow.classflow.WEATHER_REFRESH"
 
         fun update(context: Context, mgr: AppWidgetManager, ids: IntArray) {
-            val cfg = ExtraWidgetPrefs.load(context)
+            val cfg = ExtraWidgetPrefs.loadFor(context, "weather")
             val p = context.getSharedPreferences("classflow_weather_aqi", Context.MODE_PRIVATE)
             val temp = p.getString("temp", "—°") ?: "—°"
             val aqi = p.getString("aqi", "AQI —") ?: "AQI —"

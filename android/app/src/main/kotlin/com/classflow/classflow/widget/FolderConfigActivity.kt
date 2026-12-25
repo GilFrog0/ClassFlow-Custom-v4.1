@@ -45,7 +45,7 @@ class FolderConfigActivity : Activity() {
     private var bgColor = 0xFF202126.toInt()
     private var alphaPercent = 78
     private var cornerDp = 32
-    private var strokeAlpha = 28
+    private var strokeAlpha = 10
     private var dimPercent = 74
     private var splitCount = 2
 
@@ -90,7 +90,7 @@ class FolderConfigActivity : Activity() {
         }
 
         val header = TextView(this).apply {
-            text = "Настройка папки"
+            text = if (intent?.getBooleanExtra("cf_is_container", false) == true) "Весь виджет (мульти-папка)" else "Настройка папки"
             textSize = 20f
             setTextColor(Color.WHITE)
             typeface = Typeface.DEFAULT_BOLD
@@ -177,9 +177,9 @@ class FolderConfigActivity : Activity() {
         // Sliders
         body.addView(makeSlider("Колонки в открытой папке", 2, 5, overlayCols) { overlayCols = it })
         body.addView(makeSlider("Размер иконок (dp)", 40, 72, iconSizeDp) { iconSizeDp = it })
-        body.addView(makeSlider("Непрозрачность карточки (%)", 10, 100, alphaPercent) { alphaPercent = it })
+        body.addView(makeSlider("Прозрачность фона (%)", 0, 100, alphaPercent) { alphaPercent = it })
         body.addView(makeSlider("Скругление углов (dp)", 0, 44, cornerDp) { cornerDp = it })
-        body.addView(makeSlider("Рамка-блик (%)", 0, 100, strokeAlpha) { strokeAlpha = it })
+        body.addView(makeSlider("Прозрачность контура (%)", 0, 100, strokeAlpha) { strokeAlpha = it })
         body.addView(makeSlider("Затемнение фона (%)", 0, 95, dimPercent) { dimPercent = it })
 
         // Switches

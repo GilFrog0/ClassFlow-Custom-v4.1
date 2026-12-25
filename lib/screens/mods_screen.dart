@@ -68,6 +68,60 @@ NavBarStyle? _parseNavStyle(dynamic value) {
   return null;
 }
 
+
+const String kClassFlowModAiPrompt = '''Ты — генератор JSON-модов для Android-приложения ClassFlow Custom (v4.7+).
+Выдай ТОЛЬКО валидный JSON-объект (без markdown-комментариев и пояснений) — либо один объект, либо массив объектов.
+
+Обязательные поля каждого мода:
+- "id": уникальная строка латиницей (snake_case)
+- "name": короткое название на русском
+- "subtitle": краткое описание (1 строка)
+- "category": строго одно из: "Виджеты" | "Темы" | "Школа" | "Декор"
+
+Поддерживаемые секции (можно комбинировать в одном моде):
+1) Виджет "Яндекс Музыка 4×1":
+   "targetWidget": "music4x1",
+   "style": {
+     "backgroundColor": "#3814161D",
+     "borderColor": "#1AFFFFFF",
+     "cornerRadiusDp": 26,
+     "showArtist": true,
+     "showCornerBadge": true,
+     "textColor": "#FFFFFFFF",
+     "subTextColor": "#BFFFFFFF",
+     "bgStyle": "none"
+   }
+2) Экстра- и новые виджеты (Температура, Система, Часы, Календарь, Погода, Прогресс, Солнце, Батарея, Кубик, Таймер сна, ИИ-чат, Мульти-папки):
+   "targetWidget": "extra",
+   "extraStyle": {
+     "bgColor": "#202126",
+     "alphaPercent": 80,
+     "borderAlphaPercent": 10,
+     "cornerDp": 24,
+     "accentColor": "#3B82F6",
+     "textColor": "#FFFFFF",
+     "bgStyle": "none",
+     "frostedGlass": true
+   }
+3) Нижний хотбар:
+   "hotbar": {
+     "style": "liquidGlass",
+     "blur": 18,
+     "opacity": 0.55,
+     "rimOpacity": 0.25,
+     "showLabels": true
+   }
+
+Доступные значения bgStyle (15 встроенных фонов или "none"):
+none, neon_cyber, liquid_glass, aurora, sakura_night, sunset, cosmic_nebula, winter_frost, emerald_glow, crimson_energy, obsidian_gold, lavender_mist, ocean_depth, carbon_stealth, amber_glow, mono_silver
+
+Доступные значения hotbar.style:
+capsule, soft, square, glass, liquidGlass
+
+Цвета задавай в HEX "#RRGGBB" или "#AARRGGBB". Для полупрозрачного стекла ставь alphaPercent 20–50 и borderAlphaPercent 0–15 (чтобы не было резкой белой рамки).
+
+Мой запрос на мод: [ОПИШИ СВОЙ СТИЛЬ / ЦВЕТА / ВИДЖЕТЫ]''';
+
 const Map<String, Map<String, dynamic>> _kTemplates = {
   'Яндекс Музыка 4×1 (стекло)': {
     'id': 'yandex_music_glass_4x1',
@@ -225,11 +279,13 @@ class _ModsScreenState extends State<ModsScreen> {
         await _channel.invokeMethod<void>('saveExtraWidgetPrefs', {
           'bgColor':
               _parseHexColor(e['bgColor'] ?? e['backgroundColor']) ?? 0xFF202126,
-          'alphaPercent': (e['alphaPercent'] as num?)?.toInt() ?? 96,
+          'alphaPercent': (e['alphaPercent'] as num?)?.toInt() ?? 88,
+          'borderAlphaPercent': (e['borderAlphaPercent'] as num?)?.toInt() ?? 10,
           'cornerDp': (cornerRaw as num?)?.toInt() ?? 24,
           'accentColor': _parseHexColor(e['accentColor']) ?? 0xFF3B82F6,
           'textColor': _parseHexColor(e['textColor']) ?? 0xFFFFFFFF,
           'bgStyle': (e['bgStyle'] as String?) ?? 'none',
+          'frostedGlass': (e['frostedGlass'] as bool?) ?? false,
         });
         applied.add('экстра-виджеты');
       }
@@ -475,6 +531,117 @@ class _ModsScreenState extends State<ModsScreen> {
 
 
   @override
+  void _openGuideSheet() {
+    final p = activePalette(widget.settings,
+        platformBrightness: MediaQuery.platformBrightnessOf(context));
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: p.surfaceSolid,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.78,
+        minChildSize: 0.5,
+        maxChildSize: 0.94,
+        builder: (_, ctrl) => ListView(
+          controller: ctrl,
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.white24,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              'Как создавать и ставить моды',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: p.onBg),
+            ),
+            const SizedBox(height: 10),
+            _guideStep(p, '1', 'Скопируй промпт ниже и вставь в любую нейросеть (Gemini, ChatGPT, Claude).'),
+            _guideStep(p, '2', 'В самом конце промпта замени [ОПИШИ СВОЙ СТИЛЬ...] на то, что хочешь (цвета, стекло, фон).'),
+            _guideStep(p, '3', 'Скопируй JSON-ответ или сохрани его как файл .json.'),
+            _guideStep(p, '4', 'В «Моды» → вкладка «Добавить» нажми «ИМПОРТ .JSON ФАЙЛА» или вставь текст вручную, потом включи тумблер на карточке.'),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: Colors.black.withValues(alpha: 0.35),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+              ),
+              child: SelectableText(
+                kClassFlowModAiPrompt,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  height: 1.4,
+                  color: p.onBg,
+                  fontFamily: 'monospace',
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: () {
+                  Clipboard.setData(const ClipboardData(text: kClassFlowModAiPrompt));
+                  Navigator.pop(ctx);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Промпт для ИИ скопирован — вставь его в нейросеть')),
+                  );
+                },
+                style: FilledButton.styleFrom(
+                  backgroundColor: p.accent,
+                  foregroundColor: p.accentFg,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                ),
+                icon: const Icon(Icons.copy_rounded, size: 18),
+                label: const Text('Копировать промпт для ИИ'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _guideStep(ThemePalette p, String numText, String text) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 22,
+            height: 22,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: p.accent.withValues(alpha: 0.2),
+              shape: BoxShape.circle,
+            ),
+            child: Text(
+              numText,
+              style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: p.accent),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(text, style: TextStyle(fontSize: 13, color: p.onBg, height: 1.35)),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget build(BuildContext context) {
     final p = activePalette(widget.settings,
         platformBrightness: MediaQuery.platformBrightnessOf(context));
@@ -503,6 +670,11 @@ class _ModsScreenState extends State<ModsScreen> {
             ),
           ),
           actions: [
+            IconButton(
+              onPressed: _openGuideSheet,
+              icon: Icon(Icons.auto_awesome_outlined, color: p.accent),
+              tooltip: 'Гайд и промпт для ИИ',
+            ),
             if (_mods.isNotEmpty && _tab == 0)
               IconButton(
                 onPressed: _reapplyAllEnabled,
@@ -733,9 +905,19 @@ class _ModsScreenState extends State<ModsScreen> {
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            'Закинь готовый .json файл или перейди в «Добавить» → визуальный конструктор с предпросмотром.',
+                            'Закинь готовый .json мод во вкладке «Добавить» или сгенерируй свой через нейросеть по встроенному промпту.',
                             textAlign: TextAlign.center,
                             style: TextStyle(fontSize: 12.5, color: p.muted),
+                          ),
+                          const SizedBox(height: 14),
+                          FilledButton.icon(
+                            onPressed: _openGuideSheet,
+                            style: FilledButton.styleFrom(
+                              backgroundColor: p.accent,
+                              foregroundColor: p.accentFg,
+                            ),
+                            icon: const Icon(Icons.copy_rounded, size: 17),
+                            label: const Text('Гайд и промпт для ИИ'),
                           ),
                         ],
                       ),

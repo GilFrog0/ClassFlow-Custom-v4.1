@@ -397,11 +397,15 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
 
   // Extra widget customization prefs
   int _extraBg = 0xFF202126;
-  int _extraAlpha = 96;
+  int _extraAlpha = 88;
+  int _extraBorderAlpha = 10;
   int _extraCorner = 24;
+  // Per-widget overrides: widgetKey -> {enabled, alphaPercent, borderAlphaPercent, cornerDp}
+  final Map<String, Map<String, dynamic>> _widgetOverrides = {};
   int _extraAccent = 0xFF3B82F6;
   int _extraText = 0xFFFFFFFF;
   String _extraBgStyle = 'none';
+  bool _extraFrosted = false;
 
   // Dedicated per-widget customization prefs
   String _weatherCity = 'Бишкек';
@@ -443,10 +447,12 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
       if (ep != null && mounted) {
         _extraBg = (ep['bgColor'] as num?)?.toInt() ?? _extraBg;
         _extraAlpha = (ep['alphaPercent'] as num?)?.toInt() ?? _extraAlpha;
+        _extraBorderAlpha = (ep['borderAlphaPercent'] as num?)?.toInt() ?? _extraBorderAlpha;
         _extraCorner = (ep['cornerDp'] as num?)?.toInt() ?? _extraCorner;
         _extraAccent = (ep['accentColor'] as num?)?.toInt() ?? _extraAccent;
         _extraText = (ep['textColor'] as num?)?.toInt() ?? _extraText;
         _extraBgStyle = (ep['bgStyle'] as String?) ?? _extraBgStyle;
+        _extraFrosted = (ep['frostedGlass'] as bool?) ?? _extraFrosted;
       }
       final cp = await _channel.invokeMethod<Map<dynamic, dynamic>>('getWidgetCustomPrefs');
       if (cp != null && mounted) {
@@ -459,6 +465,17 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
         _progressShowDay = (cp['progressShowDay'] as bool?) ?? _progressShowDay;
         _dicePool = (cp['dicePool'] as String?) ?? _dicePool;
         _sleepDefaultMins = (cp['sleepDefaultMins'] as num?)?.toInt() ?? _sleepDefaultMins;
+      }
+      for (final wk in ['weather', 'progress', 'sun_moon', 'battery', 'dice', 'sleep', 'ai_pill']) {
+        final ov = await _channel.invokeMethod<Map<dynamic, dynamic>>('getWidgetStyleOverride', {'widgetKey': wk});
+        if (ov != null && mounted) {
+          _widgetOverrides[wk] = {
+            'enabled': (ov['enabled'] as bool?) ?? false,
+            'alphaPercent': (ov['alphaPercent'] as num?)?.toInt() ?? _extraAlpha,
+            'borderAlphaPercent': (ov['borderAlphaPercent'] as num?)?.toInt() ?? _extraBorderAlpha,
+            'cornerDp': (ov['cornerDp'] as num?)?.toInt() ?? _extraCorner,
+          };
+        }
       }
     } catch (_) {}
     if (mounted) setState(() => _loadingFolders = false);
@@ -497,11 +514,11 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
     } catch (_) {}
   }
 
-  Future<void> _openFolderConfig(int? widgetId) async {
+  Future<void> _openFolderConfig(int? widgetId, {bool isContainer = false}) async {
     try {
       await _channel.invokeMethod<void>(
         'openFolderConfig',
-        widgetId != null ? {'widgetId': widgetId} : null,
+        widgetId != null ? {'widgetId': widgetId, 'isContainer': isContainer} : {'isContainer': isContainer},
       );
       Future.delayed(const Duration(seconds: 1), _loadNativeState);
     } catch (_) {}
@@ -512,10 +529,12 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
       await _channel.invokeMethod<void>('saveExtraWidgetPrefs', {
         'bgColor': _extraBg,
         'alphaPercent': _extraAlpha,
+        'borderAlphaPercent': _extraBorderAlpha,
         'cornerDp': _extraCorner,
         'accentColor': _extraAccent,
         'textColor': _extraText,
         'bgStyle': _extraBgStyle,
+        'frostedGlass': _extraFrosted,
       });
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -539,6 +558,94 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
     } catch (_) {}
+  }
+
+
+  Map<String, dynamic> _ovOf(String widgetKey) => _widgetOverrides.putIfAbsent(
+        widgetKey,
+        () => {
+          'enabled': false,
+          'alphaPercent': _extraAlpha,
+          'borderAlphaPercent': _extraBorderAlpha,
+          'cornerDp': _extraCorner,
+        },
+      );
+
+  Future<void> _saveWidgetOverride(String widgetKey) async {
+    final ov = _ovOf(widgetKey);
+    try {
+      await _channel.invokeMethod<void>('saveWidgetStyleOverride', {
+        'widgetKey': widgetKey,
+        'enabled': ov['enabled'] == true,
+        'alphaPercent': (ov['alphaPercent'] as int),
+        'borderAlphaPercent': (ov['borderAlphaPercent'] as int),
+        'cornerDp': (ov['cornerDp'] as int),
+      });
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            ov['enabled'] == true
+                ? 'Свои ползунки применены к этому виджету'
+                : 'Виджет снова использует общий стиль',
+          ),
+        ),
+      );
+    } catch (_) {}
+  }
+
+  Widget _perWidgetSlidersSection(ThemePalette p, String widgetKey) {
+    final ov = _ovOf(widgetKey);
+    final enabled = ov['enabled'] == true;
+    final alpha = (ov['alphaPercent'] as int).clamp(0, 100);
+    final borderAlpha = (ov['borderAlphaPercent'] as int).clamp(0, 100);
+    final corner = (ov['cornerDp'] as int).clamp(0, 36);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 12),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text('Свои ползунки (отдельно от общего стиля)', style: TextStyle(color: p.onBg, fontSize: 13, fontWeight: FontWeight.w700)),
+          value: enabled,
+          onChanged: (v) {
+            setState(() => ov['enabled'] = v);
+            if (!v) _saveWidgetOverride(widgetKey);
+          },
+        ),
+        if (enabled) ...[
+          Text('Прозрачность фона: $alpha%', style: TextStyle(fontSize: 12, color: p.onBg)),
+          Slider(
+            value: alpha.toDouble(),
+            min: 0,
+            max: 100,
+            onChanged: (v) => setState(() => ov['alphaPercent'] = v.round()),
+          ),
+          Text('Прозрачность контура: $borderAlpha%', style: TextStyle(fontSize: 12, color: p.onBg)),
+          Slider(
+            value: borderAlpha.toDouble(),
+            min: 0,
+            max: 100,
+            onChanged: (v) => setState(() => ov['borderAlphaPercent'] = v.round()),
+          ),
+          Text('Скругление: $corner dp', style: TextStyle(fontSize: 12, color: p.onBg)),
+          Slider(
+            value: corner.toDouble(),
+            min: 0,
+            max: 36,
+            onChanged: (v) => setState(() => ov['cornerDp'] = v.round()),
+          ),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () => _saveWidgetOverride(widgetKey),
+              icon: const Icon(Icons.tune_rounded, size: 17),
+              label: const Text('Применить ползунки к этому виджету'),
+            ),
+          ),
+        ],
+      ],
+    );
   }
 
   Future<void> _refreshWeatherNow() async {
@@ -895,18 +1002,29 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
             final rows = (f['rows'] as num?)?.toInt() ?? 3;
             final cols = (f['cols'] as num?)?.toInt() ?? 3;
             final count = (f['count'] as num?)?.toInt() ?? 0;
+            final isContainer = (f['isContainer'] as bool?) ?? false;
             return Padding(
-              padding: const EdgeInsets.only(bottom: 10),
+              padding: EdgeInsets.only(bottom: 8, left: isContainer ? 0 : 12),
               child: Container(
-                padding: const EdgeInsets.all(14),
+                padding: const EdgeInsets.all(13),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.05),
+                  color: isContainer
+                      ? p.accent.withValues(alpha: 0.12)
+                      : Colors.white.withValues(alpha: 0.045),
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+                  border: Border.all(
+                    color: isContainer
+                        ? p.accent.withValues(alpha: 0.45)
+                        : Colors.white.withValues(alpha: 0.08),
+                  ),
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.folder_open_rounded, color: p.accent, size: 22),
+                    Icon(
+                      isContainer ? Icons.dashboard_rounded : Icons.folder_open_rounded,
+                      color: p.accent,
+                      size: 21,
+                    ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
@@ -915,26 +1033,29 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
                           Text(
                             title.isNotEmpty ? title : 'Папка #${i + 1} ($kind)',
                             style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700,
+                              fontSize: 13.5,
+                              fontWeight: isContainer ? FontWeight.w800 : FontWeight.w700,
                               color: p.onBg,
                             ),
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            'Сетка $rows×$cols · приложений: $count',
-                            style: TextStyle(fontSize: 12, color: p.muted),
+                            isContainer
+                                ? 'Весь виджет ($kind) · общий фон, контур, углы'
+                                : 'Ячейка $kind · приложений: $count',
+                            style: TextStyle(fontSize: 11.5, color: p.muted),
                           ),
                         ],
                       ),
                     ),
                     FilledButton(
-                      onPressed: () => _openFolderConfig(id),
+                      onPressed: () => _openFolderConfig(id, isContainer: isContainer),
                       style: FilledButton.styleFrom(
-                        backgroundColor: p.accent,
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                        backgroundColor: isContainer ? p.accent : p.surfaceSolid,
+                        foregroundColor: isContainer ? p.accentFg : p.onBg,
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                       ),
-                      child: const Text('Настроить'),
+                      child: Text(isContainer ? 'Виджет' : 'Ячейка'),
                     ),
                   ],
                 ),
@@ -1000,7 +1121,18 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
           decoration: BoxDecoration(
             color: Color(_extraBg).withValues(alpha: _extraAlpha / 100.0),
             borderRadius: BorderRadius.circular(_extraCorner.toDouble()),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+            border: Border.all(color: Colors.white.withValues(alpha: _extraBorderAlpha / 100.0), width: 1.0),
+            gradient: _extraFrosted
+                ? LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      Colors.white.withValues(alpha: 0.16),
+                      Color(_extraBg).withValues(alpha: _extraAlpha / 100.0),
+                      Colors.white.withValues(alpha: 0.08),
+                    ],
+                  )
+                : null,
             image: findWidgetBgStyle(_extraBgStyle) != null
                 ? DecorationImage(
                     image: AssetImage(findWidgetBgStyle(_extraBgStyle)!.assetPath),
@@ -1162,19 +1294,33 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
           }).toList(),
         ),
         const SizedBox(height: 14),
-        Text('Прозрачность: $_extraAlpha%', style: TextStyle(fontSize: 12.5, color: p.onBg)),
+        Text('Прозрачность фона: $_extraAlpha%', style: TextStyle(fontSize: 12.5, color: p.onBg)),
         Slider(
           value: _extraAlpha.toDouble(),
-          min: 20,
+          min: 0,
           max: 100,
           onChanged: (v) => setState(() => _extraAlpha = v.round()),
+        ),
+        Text('Прозрачность контура: $_extraBorderAlpha%', style: TextStyle(fontSize: 12.5, color: p.onBg)),
+        Slider(
+          value: _extraBorderAlpha.toDouble(),
+          min: 0,
+          max: 100,
+          onChanged: (v) => setState(() => _extraBorderAlpha = v.round()),
         ),
         Text('Скругление: $_extraCorner dp', style: TextStyle(fontSize: 12.5, color: p.onBg)),
         Slider(
           value: _extraCorner.toDouble(),
-          min: 6,
-          max: 34,
+          min: 0,
+          max: 36,
           onChanged: (v) => setState(() => _extraCorner = v.round()),
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text('Матовое стекло (на все виджеты)', style: TextStyle(color: p.onBg, fontSize: 13.5, fontWeight: FontWeight.w700)),
+          subtitle: Text('Мягкая матовая текстура, блик и верхняя грань стекла', style: TextStyle(color: p.muted, fontSize: 11.5)),
+          value: _extraFrosted,
+          onChanged: (v) => setState(() => _extraFrosted = v),
         ),
         const SizedBox(height: 8),
         SizedBox(
@@ -1256,6 +1402,7 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
             label: const Text('Добавить на рабочий стол'),
           ),
         ),
+        _perWidgetSlidersSection(p, 'weather'),
       ],
     );
   }
@@ -1297,6 +1444,7 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
             label: const Text('Добавить на рабочий стол'),
           ),
         ),
+        _perWidgetSlidersSection(p, 'progress'),
       ],
     );
   }
@@ -1330,6 +1478,7 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
             label: const Text('Добавить на рабочий стол'),
           ),
         ),
+        _perWidgetSlidersSection(p, 'sun_moon'),
       ],
     );
   }
@@ -1383,6 +1532,7 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
             label: const Text('Добавить на рабочий стол'),
           ),
         ),
+        _perWidgetSlidersSection(p, 'battery'),
       ],
     );
   }
@@ -1436,6 +1586,7 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
             label: const Text('Добавить на рабочий стол'),
           ),
         ),
+        _perWidgetSlidersSection(p, 'dice'),
       ],
     );
   }
@@ -1482,6 +1633,7 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
             label: const Text('Добавить на рабочий стол'),
           ),
         ),
+        _perWidgetSlidersSection(p, 'sleep'),
       ],
     );
   }
@@ -1549,6 +1701,7 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
             label: const Text('Добавить на рабочий стол'),
           ),
         ),
+        _perWidgetSlidersSection(p, 'ai_pill'),
       ],
     );
   }

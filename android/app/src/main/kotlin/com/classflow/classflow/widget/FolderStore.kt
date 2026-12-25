@@ -36,7 +36,7 @@ data class FolderConfig(
     val packages: List<String> = emptyList(),
     // v4.7 extended One UI popup & widget customization
     val bgStyle: String = "none",
-    val strokeAlpha: Int = 28,
+    val strokeAlpha: Int = 10,
     val dimPercent: Int = 74,
     val overlayCols: Int = 3,
     val iconSizeDp: Int = 56,
@@ -96,7 +96,7 @@ object FolderStore {
         val mgr = AppWidgetManager.getInstance(context)
         val res = mutableListOf<Map<String, Any>>()
 
-        fun addFolder(id: Int, kind: String, labelPrefix: String = "") {
+        fun addFolder(id: Int, kind: String, labelPrefix: String = "", parentId: Int = 0, isContainer: Boolean = false) {
             val c = load(context, id)
             val t = c.title.ifBlank { labelPrefix }
             res.add(
@@ -106,7 +106,9 @@ object FolderStore {
                     "title" to t,
                     "rows" to c.rows,
                     "cols" to c.cols,
-                    "count" to c.packages.size
+                    "count" to c.packages.size,
+                    "parentId" to parentId,
+                    "isContainer" to isContainer
                 )
             )
         }
@@ -118,25 +120,29 @@ object FolderStore {
             addFolder(id, "3×3")
         }
         for (id in mgr.getAppWidgetIds(ComponentName(context, WidgetSplitFolder2x1::class.java))) {
-            addFolder(slotFolderId(id, 0), "2×1 Л", "Левая папка")
-            addFolder(slotFolderId(id, 1), "2×1 П", "Правая папка")
+            addFolder(id, "2×1", "Весь виджет 2×1", parentId = id, isContainer = true)
+            addFolder(slotFolderId(id, 0), "2×1 Л", "Левая папка", parentId = id)
+            addFolder(slotFolderId(id, 1), "2×1 П", "Правая папка", parentId = id)
         }
         for (id in mgr.getAppWidgetIds(ComponentName(context, WidgetSplitFolder4x1::class.java))) {
+            addFolder(id, "4×1", "Весь виджет 4×1", parentId = id, isContainer = true)
             val count = 4
             for (s in 0 until count) {
-                addFolder(slotFolderId(id, s), "4×1 #${s + 1}", "Папка ${s + 1}")
+                addFolder(slotFolderId(id, s), "4×1 #${s + 1}", "Папка ${s + 1}", parentId = id)
             }
         }
         for (id in mgr.getAppWidgetIds(ComponentName(context, WidgetSplitFolder2x2::class.java))) {
+            addFolder(id, "2×2", "Весь виджет 2×2", parentId = id, isContainer = true)
             val count = 4
             for (s in 0 until count) {
-                addFolder(slotFolderId(id, s), "2×2 #${s + 1}", "Папка ${s + 1}")
+                addFolder(slotFolderId(id, s), "2×2 #${s + 1}", "Папка ${s + 1}", parentId = id)
             }
         }
         for (id in mgr.getAppWidgetIds(ComponentName(context, WidgetSplitFolder4x2::class.java))) {
+            addFolder(id, "4×2", "Весь виджет 4×2", parentId = id, isContainer = true)
             val count = 4
             for (s in 0 until count) {
-                addFolder(slotFolderId(id, s), "4×2 #${s + 1}", "Папка ${s + 1}")
+                addFolder(slotFolderId(id, s), "4×2 #${s + 1}", "Папка ${s + 1}", parentId = id)
             }
         }
         return res
@@ -171,7 +177,7 @@ object FolderStore {
                 useThemeStyle = obj.optBoolean("useThemeStyle", false),
                 packages = pkgs,
                 bgStyle = obj.optString("bgStyle", "none"),
-                strokeAlpha = obj.optInt("strokeAlpha", 28).coerceIn(0, 100),
+                strokeAlpha = obj.optInt("strokeAlpha", 10).coerceIn(0, 100),
                 dimPercent = obj.optInt("dimPercent", 74).coerceIn(0, 95),
                 overlayCols = obj.optInt("overlayCols", 3).coerceIn(2, 5),
                 iconSizeDp = obj.optInt("iconSizeDp", 56).coerceIn(40, 72),

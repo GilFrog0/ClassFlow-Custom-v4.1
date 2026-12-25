@@ -93,7 +93,8 @@ object SplitFolderUpdater {
             cornerDp = rootCfg.cornerDp.coerceIn(10, 36),
             fallbackBgColor = alphaBg,
             borderColor = strokeCol,
-            alphaPercent = alphaPct
+            alphaPercent = alphaPct,
+            frosted = extraCfg.frostedGlass
         )
         rv.setImageViewBitmap(R.id.w_bg, bgBmp)
 

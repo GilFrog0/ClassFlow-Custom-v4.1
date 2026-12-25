@@ -65,7 +65,7 @@ class FolderOverlayActivity : Activity() {
         val container = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(dp(20), dp(48), dp(20), dp(36))
+            setPadding(dp(20), dp(20), dp(20), dp(20))
             setOnClickListener { /* keep open when tapping inside header/card */ }
         }
 
@@ -86,7 +86,7 @@ class FolderOverlayActivity : Activity() {
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply {
-                bottomMargin = dp(24)
+                bottomMargin = dp(14)
             })
         }
 
@@ -123,7 +123,8 @@ class FolderOverlayActivity : Activity() {
         val strokeColor = Color.argb(((cfg.strokeAlpha.coerceIn(0, 100) * 255) / 100), 255, 255, 255)
 
         val card = FrameLayout(this).apply {
-            if (cfg.bgStyle != "none") {
+            val useFrost = ExtraWidgetPrefs.load(this@FolderOverlayActivity).frostedGlass
+            if (cfg.bgStyle != "none" || useFrost) {
                 try {
                     val bmp = WidgetStyleGallery.render(
                         context = this@FolderOverlayActivity,
@@ -133,7 +134,8 @@ class FolderOverlayActivity : Activity() {
                         cornerDp = cfg.cornerDp,
                         fallbackBgColor = fillColor,
                         borderColor = strokeColor,
-                        alphaPercent = cfg.alphaPercent
+                        alphaPercent = cfg.alphaPercent,
+                        frosted = useFrost
                     )
                     background = BitmapDrawable(resources, bmp)
                 } catch (_: Exception) {
@@ -148,15 +150,44 @@ class FolderOverlayActivity : Activity() {
 
         val ordered = FolderStore.orderedPackages(this, cfg)
         if (ordered.isEmpty()) {
-            val empty = TextView(this).apply {
-                text = "Папка пуста\nНажми + чтобы добавить приложения"
-                setTextColor(Color.parseColor("#CBD5E1"))
-                textSize = 14f
-                gravity = Gravity.CENTER
-                setPadding(dp(16), dp(28), dp(16), dp(28))
+            val emptyWrap = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_HORIZONTAL
+                setPadding(dp(12), dp(18), dp(12), dp(18))
                 setOnClickListener { showQuickAddDialog() }
             }
-            card.addView(empty, FrameLayout.LayoutParams(
+            val ghostRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER
+            }
+            repeat(3) { idx ->
+                val ghost = TextView(this).apply {
+                    text = if (idx == 1) "+" else ""
+                    textSize = 22f
+                    setTextColor(Color.argb(180, 255, 255, 255))
+                    gravity = Gravity.CENTER
+                    background = GradientDrawable().apply {
+                        shape = GradientDrawable.RECTANGLE
+                        cornerRadius = dp(16).toFloat()
+                        setColor(Color.argb(26, 255, 255, 255))
+                        setStroke(dp(1), Color.argb(55, 255, 255, 255))
+                    }
+                }
+                ghostRow.addView(ghost, LinearLayout.LayoutParams(dp(58), dp(58)).apply {
+                    leftMargin = dp(8)
+                    rightMargin = dp(8)
+                })
+            }
+            emptyWrap.addView(ghostRow)
+            val emptyLbl = TextView(this).apply {
+                text = "Папка пуста — нажми, чтобы добавить приложения"
+                setTextColor(Color.parseColor("#CBD5E1"))
+                textSize = 13f
+                gravity = Gravity.CENTER
+                setPadding(dp(8), dp(14), dp(8), 0)
+            }
+            emptyWrap.addView(emptyLbl)
+            card.addView(emptyWrap, FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
             ))
@@ -243,10 +274,8 @@ class FolderOverlayActivity : Activity() {
         outer.addView(container, FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT,
-            Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
-        ).apply {
-            bottomMargin = dp(24)
-        })
+            Gravity.CENTER
+        ))
 
         setContentView(outer)
     }
