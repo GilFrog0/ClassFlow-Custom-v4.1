@@ -65,6 +65,7 @@ class _SchoolHubScreenState extends State<SchoolHubScreen> {
           onApplyBells: widget.onUpdateBells,
           onOpenThemes: () => Navigator.of(ctx).pop(),
           onOpenWidgets: () => Navigator.of(ctx).pop(),
+          onOpenKeyboard: () => Navigator.of(ctx).pop(),
           onResetAll: () => Navigator.of(ctx).pop(),
         ),
       ),
