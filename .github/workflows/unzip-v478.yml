@@ -1,0 +1,23 @@
+name: Unzip v4.7.8 update
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack ClassFlow-Custom-v4.7.8.zip
+        run: |
+          rm -rf /tmp/cf_unpack && mkdir -p /tmp/cf_unpack
+          unzip -q -o ClassFlow-Custom-v4.7.8.zip -d /tmp/cf_unpack
+          cp -rf /tmp/cf_unpack/ClassFlow-main/. .
+          rm -f ClassFlow-Custom-v4.7.8.zip
+      - name: Commit unpacked v4.7.8 files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Update to ClassFlow v4.7.8 (2.7.8+17)" || echo "No changes"
+          git push
