@@ -213,6 +213,16 @@ ThemeData buildAppTheme(AppSettings s, {Brightness? platformBrightness}) {
         side: BorderSide(color: border),
       ),
     ),
+    snackBarTheme: SnackBarThemeData(
+      backgroundColor: p.surfaceSolid,
+      contentTextStyle: TextStyle(color: p.onBg, fontSize: 13, fontWeight: FontWeight.w500),
+      behavior: SnackBarBehavior.floating,
+      elevation: 4,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(controlRadius),
+        side: BorderSide(color: border),
+      ),
+    ),
     dividerColor: border,
   );
 }

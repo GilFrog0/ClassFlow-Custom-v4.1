@@ -14,6 +14,7 @@ class HubHomeScreen extends StatelessWidget {
     required this.onOpenMods,
     required this.onOpenThemes,
     required this.onOpenSettings,
+    required this.onOpenKeyboard,
     required this.onEditTitle,
   });
 
@@ -24,6 +25,7 @@ class HubHomeScreen extends StatelessWidget {
   final VoidCallback onOpenMods;
   final VoidCallback onOpenThemes;
   final VoidCallback onOpenSettings;
+  final VoidCallback onOpenKeyboard;
   final VoidCallback onEditTitle;
 
   @override
@@ -133,6 +135,60 @@ class HubHomeScreen extends StatelessWidget {
                 },
               ),
             ),
+            const SizedBox(height: 10),
+            Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: onOpenKeyboard,
+                borderRadius: BorderRadius.circular(ts.radiusValue(20).clamp(8.0, 28.0)),
+                child: Ink(
+                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                  decoration: BoxDecoration(
+                    color: p.surfaceSolid.withValues(alpha: ts.cardAlpha),
+                    borderRadius: BorderRadius.circular(ts.radiusValue(20).clamp(8.0, 28.0)),
+                    border: Border.all(color: const Color(0xFF3B82F6).withValues(alpha: 0.42), width: 1.2),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF3B82F6).withValues(alpha: 0.2),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(Icons.keyboard_rounded, color: Color(0xFF3B82F6), size: 22),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'КЛАВИАТУРА',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.7,
+                                color: p.onBg,
+                              ),
+                            ),
+                            Text(
+                              'Темы, снег/листья/дождь, буфер, жесты',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 11.5, color: p.muted),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(Icons.chevron_right_rounded, color: p.muted),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 6),
           ],
         ),
       ),

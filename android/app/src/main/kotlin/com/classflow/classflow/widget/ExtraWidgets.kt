@@ -48,17 +48,21 @@ object ExtraWidgetPrefs {
         )
     }
 
-    /** Load per-widget custom sliders if enabled, otherwise inherit global style. */
+    /** Load per-widget custom style if enabled, otherwise inherit global style. */
     fun loadFor(context: Context, widgetKey: String): Config {
         val base = load(context)
         val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val pre = OVERRIDE_PREFIX + widgetKey + "_"
         if (!p.getBoolean(pre + "enabled", false)) return base
         return base.copy(
+            bgColor = p.getInt(pre + "bgColor", base.bgColor),
             alphaPercent = p.getInt(pre + "alphaPercent", base.alphaPercent).coerceIn(0, 100),
             borderAlphaPercent = p.getInt(pre + "borderAlphaPercent", base.borderAlphaPercent).coerceIn(0, 100),
             cornerDp = p.getInt(pre + "cornerDp", base.cornerDp).coerceIn(0, 36),
             accentColor = p.getInt(pre + "accentColor", base.accentColor),
+            textColor = p.getInt(pre + "textColor", base.textColor),
+            bgStyle = p.getString(pre + "bgStyle", base.bgStyle) ?: base.bgStyle,
+            frostedGlass = p.getBoolean(pre + "frostedGlass", base.frostedGlass),
             isCustomOverride = true
         )
     }
@@ -70,7 +74,11 @@ object ExtraWidgetPrefs {
         alphaPercent: Int,
         borderAlphaPercent: Int,
         cornerDp: Int,
-        accentColor: Int? = null
+        accentColor: Int? = null,
+        bgColor: Int? = null,
+        textColor: Int? = null,
+        bgStyle: String? = null,
+        frostedGlass: Boolean? = null
     ) {
         val pre = OVERRIDE_PREFIX + widgetKey + "_"
         val ed = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
@@ -79,6 +87,10 @@ object ExtraWidgetPrefs {
             .putInt(pre + "borderAlphaPercent", borderAlphaPercent.coerceIn(0, 100))
             .putInt(pre + "cornerDp", cornerDp.coerceIn(0, 36))
         if (accentColor != null) ed.putInt(pre + "accentColor", accentColor)
+        if (bgColor != null) ed.putInt(pre + "bgColor", bgColor)
+        if (textColor != null) ed.putInt(pre + "textColor", textColor)
+        if (bgStyle != null) ed.putString(pre + "bgStyle", bgStyle)
+        if (frostedGlass != null) ed.putBoolean(pre + "frostedGlass", frostedGlass)
         ed.apply()
     }
 

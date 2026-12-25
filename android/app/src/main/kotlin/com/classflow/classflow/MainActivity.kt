@@ -13,6 +13,7 @@ import android.content.IntentFilter
 import android.os.BatteryManager
 import android.os.Build
 import android.provider.OpenableColumns
+import com.classflow.classflow.keyboard.KeyboardPrefs
 import com.classflow.classflow.widget.NativeWidgetStyle
 import com.classflow.classflow.widget.RightKind
 import com.classflow.classflow.widget.StyleArt
@@ -292,10 +293,14 @@ class MainActivity : FlutterActivity() {
                         val cfg = ExtraWidgetPrefs.loadFor(this, key)
                         result.success(mapOf(
                             "enabled" to cfg.isCustomOverride,
+                            "bgColor" to cfg.bgColor,
                             "alphaPercent" to cfg.alphaPercent,
                             "borderAlphaPercent" to cfg.borderAlphaPercent,
                             "cornerDp" to cfg.cornerDp,
-                            "accentColor" to cfg.accentColor
+                            "accentColor" to cfg.accentColor,
+                            "textColor" to cfg.textColor,
+                            "bgStyle" to cfg.bgStyle,
+                            "frostedGlass" to cfg.frostedGlass
                         ))
                     }
                     "saveWidgetStyleOverride" -> {
@@ -305,13 +310,58 @@ class MainActivity : FlutterActivity() {
                         val borderAlpha = (call.argument<Number>("borderAlphaPercent")?.toInt()) ?: 10
                         val corner = (call.argument<Number>("cornerDp")?.toInt()) ?: 24
                         val accent = call.argument<Number>("accentColor")?.toInt()
+                        val bgColor = call.argument<Number>("bgColor")?.toInt()
+                        val textColor = call.argument<Number>("textColor")?.toInt()
+                        val bgStyle = call.argument<String>("bgStyle")
+                        val frosted = call.argument<Boolean>("frostedGlass")
                         if (enabled) {
-                            ExtraWidgetPrefs.saveFor(this, key, true, alpha, borderAlpha, corner, accent)
+                            ExtraWidgetPrefs.saveFor(this, key, true, alpha, borderAlpha, corner, accent, bgColor, textColor, bgStyle, frosted)
                         } else {
                             ExtraWidgetPrefs.clearFor(this, key)
                         }
                         ExtraWidgetsUpdater.updateAll(this)
                         UtilityWidgetsUpdater.updateAll(this)
+                        MusicWidgetHelper.updateAll(this)
+                        WidgetUpdater.updateAll(this)
+                        result.success(true)
+                    }
+                    "getKeyboardPrefs" -> {
+                        result.success(KeyboardPrefs.toMap(KeyboardPrefs.load(this)))
+                    }
+                    "saveKeyboardPrefs" -> {
+                        @Suppress("UNCHECKED_CAST")
+                        val args = (call.arguments as? Map<String, Any?>) ?: emptyMap()
+                        KeyboardPrefs.saveFromMap(this, args)
+                        result.success(true)
+                    }
+                    "clearKeyboardDictionary" -> {
+                        KeyboardPrefs.clearCustomWords(this)
+                        result.success(true)
+                    }
+                    "clearKeyboardClipboard" -> {
+                        KeyboardPrefs.clearClipboard(this)
+                        result.success(true)
+                    }
+                    "getKeyboardStatus" -> {
+                        val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
+                        val enabledList = imm.enabledInputMethodList
+                        val isEnabled = enabledList.any { it.packageName == packageName }
+                        val defaultIme = android.provider.Settings.Secure.getString(
+                            contentResolver,
+                            android.provider.Settings.Secure.DEFAULT_INPUT_METHOD
+                        ) ?: ""
+                        val isSelected = defaultIme.startsWith("$packageName/")
+                        result.success(mapOf("enabled" to isEnabled, "selected" to isSelected))
+                    }
+                    "openKeyboardEnableSettings" -> {
+                        startActivity(Intent(android.provider.Settings.ACTION_INPUT_METHOD_SETTINGS).apply {
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        })
+                        result.success(true)
+                    }
+                    "openKeyboardPicker" -> {
+                        val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
+                        imm.showInputMethodPicker()
                         result.success(true)
                     }
                     "getWidgetCustomPrefs" -> {

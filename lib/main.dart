@@ -8,6 +8,7 @@ import 'models/classflow_models.dart';
 import 'models/theme_settings.dart';
 import 'screens/games_hub_screen.dart';
 import 'screens/hub_home_screen.dart';
+import 'screens/keyboard_hub_screen.dart';
 import 'screens/mods_screen.dart';
 import 'screens/school_hub_screen.dart';
 import 'screens/settings_screen.dart';
@@ -346,6 +347,17 @@ class _ClassFlowAppState extends State<ClassFlowApp>
     );
   }
 
+  void _openKeyboard() {
+    _navKey.currentState?.push(
+      MaterialPageRoute<void>(
+        builder: (_) => ValueListenableBuilder<AppSettings>(
+          valueListenable: _settingsNotifier,
+          builder: (_, live, __) => KeyboardHubScreen(settings: live),
+        ),
+      ),
+    );
+  }
+
   void _openSettings() {
     _navKey.currentState?.push(
       MaterialPageRoute<void>(
@@ -360,6 +372,7 @@ class _ClassFlowAppState extends State<ClassFlowApp>
             onApplyBells: _updateBells,
             onOpenThemes: _openThemes,
             onOpenWidgets: _openWidgets,
+            onOpenKeyboard: _openKeyboard,
             onResetAll: _resetAll,
           ),
         ),
@@ -407,6 +420,7 @@ class _ClassFlowAppState extends State<ClassFlowApp>
                 onOpenMods: _openMods,
                 onOpenThemes: _openThemes,
                 onOpenSettings: _openSettings,
+                onOpenKeyboard: _openKeyboard,
                 onEditTitle: _editTitle,
               ),
             ),

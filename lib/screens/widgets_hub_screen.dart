@@ -467,14 +467,19 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
         _dicePool = (cp['dicePool'] as String?) ?? _dicePool;
         _sleepDefaultMins = (cp['sleepDefaultMins'] as num?)?.toInt() ?? _sleepDefaultMins;
       }
-      for (final wk in ['weather', 'progress', 'sun_moon', 'battery', 'dice', 'sleep', 'ai_pill']) {
+      for (final wk in ['school', 'music', 'weather', 'progress', 'sun_moon', 'battery', 'dice', 'sleep', 'ai_pill']) {
         final ov = await _channel.invokeMethod<Map<dynamic, dynamic>>('getWidgetStyleOverride', {'widgetKey': wk});
         if (ov != null && mounted) {
           _widgetOverrides[wk] = {
             'enabled': (ov['enabled'] as bool?) ?? false,
+            'bgColor': (ov['bgColor'] as num?)?.toInt() ?? _extraBg,
             'alphaPercent': (ov['alphaPercent'] as num?)?.toInt() ?? _extraAlpha,
             'borderAlphaPercent': (ov['borderAlphaPercent'] as num?)?.toInt() ?? _extraBorderAlpha,
             'cornerDp': (ov['cornerDp'] as num?)?.toInt() ?? _extraCorner,
+            'accentColor': (ov['accentColor'] as num?)?.toInt() ?? _extraAccent,
+            'textColor': (ov['textColor'] as num?)?.toInt() ?? _extraText,
+            'bgStyle': (ov['bgStyle'] as String?) ?? _extraBgStyle,
+            'frostedGlass': (ov['frostedGlass'] as bool?) ?? _extraFrosted,
           };
         }
       }
@@ -566,9 +571,14 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
         widgetKey,
         () => {
           'enabled': false,
+          'bgColor': _extraBg,
           'alphaPercent': _extraAlpha,
           'borderAlphaPercent': _extraBorderAlpha,
           'cornerDp': _extraCorner,
+          'accentColor': _extraAccent,
+          'textColor': _extraText,
+          'bgStyle': _extraBgStyle,
+          'frostedGlass': _extraFrosted,
         },
       );
 
@@ -578,9 +588,14 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
       await _channel.invokeMethod<void>('saveWidgetStyleOverride', {
         'widgetKey': widgetKey,
         'enabled': ov['enabled'] == true,
-        'alphaPercent': (ov['alphaPercent'] as int),
-        'borderAlphaPercent': (ov['borderAlphaPercent'] as int),
-        'cornerDp': (ov['cornerDp'] as int),
+        'bgColor': (ov['bgColor'] as int?) ?? _extraBg,
+        'alphaPercent': (ov['alphaPercent'] as int?) ?? _extraAlpha,
+        'borderAlphaPercent': (ov['borderAlphaPercent'] as int?) ?? _extraBorderAlpha,
+        'cornerDp': (ov['cornerDp'] as int?) ?? _extraCorner,
+        'accentColor': (ov['accentColor'] as int?) ?? _extraAccent,
+        'textColor': (ov['textColor'] as int?) ?? _extraText,
+        'bgStyle': (ov['bgStyle'] as String?) ?? _extraBgStyle,
+        'frostedGlass': (ov['frostedGlass'] as bool?) ?? _extraFrosted,
       });
       if (!mounted || silent) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -610,11 +625,19 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
       };
 
   Widget _perWidgetSlidersSection(ThemePalette p, String widgetKey) {
+    const bgSwatches = [0xFF202126, 0xFF0F1014, 0xFF1E293B, 0xFF2E1065, 0xFF064E3B];
+    const accentSwatches = [0xFF3B82F6, 0xFFA855F7, 0xFF22C55E, 0xFFF59E0B, 0xFFEF4444, 0xFFFFFFFF];
+    const textSwatches = [0xFFFFFFFF, 0xFF93C5FD, 0xFFD8B4FE, 0xFF86EFAC, 0xFFFDE68A];
     final ov = _ovOf(widgetKey);
     final enabled = ov['enabled'] == true;
-    final alpha = (ov['alphaPercent'] as int).clamp(0, 100);
-    final borderAlpha = (ov['borderAlphaPercent'] as int).clamp(0, 100);
-    final corner = (ov['cornerDp'] as int).clamp(0, 36);
+    final bgColor = (ov['bgColor'] as int?) ?? _extraBg;
+    final accentColor = (ov['accentColor'] as int?) ?? _extraAccent;
+    final textColor = (ov['textColor'] as int?) ?? _extraText;
+    final bgStyle = (ov['bgStyle'] as String?) ?? _extraBgStyle;
+    final frosted = (ov['frostedGlass'] as bool?) ?? _extraFrosted;
+    final alpha = ((ov['alphaPercent'] as int?) ?? _extraAlpha).clamp(0, 100);
+    final borderAlpha = ((ov['borderAlphaPercent'] as int?) ?? _extraBorderAlpha).clamp(0, 100);
+    final corner = ((ov['cornerDp'] as int?) ?? _extraCorner).clamp(0, 36);
     final meta = _previewMetaFor(widgetKey);
 
     final previewBgDecoration = switch (_previewBackdrop) {
@@ -713,27 +736,34 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               decoration: BoxDecoration(
-                color: Color(_extraBg).withValues(alpha: alpha / 100.0),
+                color: Color(bgColor).withValues(alpha: alpha / 100.0),
                 borderRadius: BorderRadius.circular(corner.toDouble()),
                 border: Border.all(
                   color: Colors.white.withValues(alpha: borderAlpha / 100.0),
                   width: 1.0,
                 ),
-                gradient: _extraFrosted
+                gradient: frosted
                     ? LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                         colors: [
                           Colors.white.withValues(alpha: 0.16),
-                          Color(_extraBg).withValues(alpha: alpha / 100.0),
+                          Color(bgColor).withValues(alpha: alpha / 100.0),
                           Colors.white.withValues(alpha: 0.08),
                         ],
+                      )
+                    : null,
+                image: findWidgetBgStyle(bgStyle) != null
+                    ? DecorationImage(
+                        image: AssetImage(findWidgetBgStyle(bgStyle)!.assetPath),
+                        fit: BoxFit.cover,
+                        colorFilter: ColorFilter.mode(Colors.black.withValues(alpha: 0.25), BlendMode.darken),
                       )
                     : null,
               ),
               child: Row(
                 children: [
-                  Icon(meta.$3, color: Color(_extraAccent), size: 22),
+                  Icon(meta.$3, color: Color(accentColor), size: 22),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -746,7 +776,7 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
                           style: TextStyle(
                             fontSize: 10.5,
                             fontWeight: FontWeight.w800,
-                            color: Color(_extraAccent),
+                            color: Color(accentColor),
                           ),
                         ),
                         Text(
@@ -756,7 +786,7 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w900,
-                            color: Color(_extraText),
+                            color: Color(textColor),
                           ),
                         ),
                       ],
@@ -783,7 +813,127 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
                 ),
             ],
           ),
+          const SizedBox(height: 12),
+          Text('Готовый фон (15 стилей)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.muted)),
           const SizedBox(height: 8),
+          SizedBox(
+            height: 76,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: kWidgetBgStyles.length + 1,
+              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              itemBuilder: (_, idx) {
+                final isNone = idx == 0;
+                final st = isNone ? null : kWidgetBgStyles[idx - 1];
+                final key = isNone ? 'none' : st!.key;
+                final active = bgStyle == key;
+                return GestureDetector(
+                  onTap: () {
+                    setState(() => ov['bgStyle'] = key);
+                    _saveWidgetOverride(widgetKey, silent: true);
+                  },
+                  child: Container(
+                    width: 92,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: active ? Colors.white : Colors.white24, width: active ? 2.2 : 1),
+                      color: const Color(0xFF1E222B),
+                      image: isNone ? null : DecorationImage(image: AssetImage(st!.assetPath), fit: BoxFit.cover),
+                    ),
+                    alignment: Alignment.bottomCenter,
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.58),
+                        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(12)),
+                      ),
+                      child: Text(
+                        isNone ? 'Цвет' : st!.label,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: Colors.white, fontSize: 10, height: 1.15, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text('Цвет акцента', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.muted)),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 10,
+            children: accentSwatches.map((c) {
+              final sel = accentColor == c;
+              return GestureDetector(
+                onTap: () {
+                  setState(() => ov['accentColor'] = c);
+                  _saveWidgetOverride(widgetKey, silent: true);
+                },
+                child: Container(
+                  width: 30,
+                  height: 30,
+                  decoration: BoxDecoration(
+                    color: Color(c),
+                    shape: BoxShape.circle,
+                    border: Border.all(color: sel ? Colors.white : Colors.white24, width: sel ? 2.4 : 1),
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+          const SizedBox(height: 12),
+          Text('Цвет текста', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.muted)),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 10,
+            children: textSwatches.map((c) {
+              final sel = textColor == c;
+              return GestureDetector(
+                onTap: () {
+                  setState(() => ov['textColor'] = c);
+                  _saveWidgetOverride(widgetKey, silent: true);
+                },
+                child: Container(
+                  width: 30,
+                  height: 30,
+                  decoration: BoxDecoration(
+                    color: Color(c),
+                    shape: BoxShape.circle,
+                    border: Border.all(color: sel ? Colors.white : Colors.white24, width: sel ? 2.4 : 1),
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+          const SizedBox(height: 12),
+          Text('Фон карточки', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.muted)),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 10,
+            children: bgSwatches.map((c) {
+              final sel = bgColor == c;
+              return GestureDetector(
+                onTap: () {
+                  setState(() => ov['bgColor'] = c);
+                  _saveWidgetOverride(widgetKey, silent: true);
+                },
+                child: Container(
+                  width: 30,
+                  height: 30,
+                  decoration: BoxDecoration(
+                    color: Color(c),
+                    shape: BoxShape.circle,
+                    border: Border.all(color: sel ? Colors.white : Colors.white24, width: sel ? 2.4 : 1),
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+          const SizedBox(height: 12),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -826,30 +976,36 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
             onChanged: (v) => setState(() => ov['cornerDp'] = v.round()),
             onChangeEnd: (_) => _saveWidgetOverride(widgetKey, silent: true),
           ),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  _extraFrosted
-                      ? 'Матовое стекло: включено (вкладка «Стиль (все)»)'
-                      : 'Матовое стекло: выключено (вкладка «Стиль (все)»)',
-                  style: TextStyle(fontSize: 11.5, color: p.muted),
-                ),
-              ),
-              TextButton.icon(
-                onPressed: () {
-                  setState(() {
-                    ov['enabled'] = false;
-                    ov['alphaPercent'] = _extraAlpha;
-                    ov['borderAlphaPercent'] = _extraBorderAlpha;
-                    ov['cornerDp'] = _extraCorner;
-                  });
-                  _saveWidgetOverride(widgetKey);
-                },
-                icon: const Icon(Icons.restart_alt_rounded, size: 16),
-                label: const Text('Сбросить', style: TextStyle(fontSize: 12)),
-              ),
-            ],
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text('Матовое стекло', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.onBg)),
+            subtitle: Text('Мягкая матовая текстура и блик для этого виджета', style: TextStyle(fontSize: 11.5, color: p.muted)),
+            value: frosted,
+            onChanged: (v) {
+              setState(() => ov['frostedGlass'] = v);
+              _saveWidgetOverride(widgetKey, silent: true);
+            },
+          ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: () {
+                setState(() {
+                  ov['enabled'] = false;
+                  ov['bgColor'] = _extraBg;
+                  ov['accentColor'] = _extraAccent;
+                  ov['textColor'] = _extraText;
+                  ov['bgStyle'] = _extraBgStyle;
+                  ov['frostedGlass'] = _extraFrosted;
+                  ov['alphaPercent'] = _extraAlpha;
+                  ov['borderAlphaPercent'] = _extraBorderAlpha;
+                  ov['cornerDp'] = _extraCorner;
+                });
+                _saveWidgetOverride(widgetKey);
+              },
+              icon: const Icon(Icons.restart_alt_rounded, size: 16),
+              label: const Text('Сбросить к общему', style: TextStyle(fontSize: 12)),
+            ),
           ),
           Text(
             'Изменения сохраняются автоматически.',
@@ -1107,45 +1263,50 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
           style: TextStyle(fontSize: 13, color: p.muted),
         ),
         const SizedBox(height: 10),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: targets.map((t) {
-            final active = _selectedSettingsTarget == t.$1;
-            return InkWell(
-              borderRadius: BorderRadius.circular(14),
-              onTap: () => setState(() => _selectedSettingsTarget = t.$1),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
-                decoration: BoxDecoration(
-                  color: active
-                      ? p.accent.withValues(alpha: 0.22)
-                      : p.surfaceSolid.withValues(alpha: 0.94),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: active ? p.accent : Colors.white.withValues(alpha: 0.09),
-                    width: active ? 1.5 : 1,
+        SizedBox(
+          height: 64,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: targets.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 8),
+            itemBuilder: (_, idx) {
+              final t = targets[idx];
+              final active = _selectedSettingsTarget == t.$1;
+              return InkWell(
+                borderRadius: BorderRadius.circular(18),
+                onTap: () => setState(() => _selectedSettingsTarget = t.$1),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: active
+                        ? p.accent.withValues(alpha: 0.22)
+                        : p.surfaceSolid.withValues(alpha: 0.94),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                      color: active ? p.accent : Colors.white.withValues(alpha: 0.09),
+                      width: active ? 1.5 : 1,
+                    ),
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(t.$3, size: 19, color: active ? p.accent : p.muted),
+                      const SizedBox(height: 3),
+                      Text(
+                        t.$2,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: active ? FontWeight.w800 : FontWeight.w500,
+                          color: active ? p.onBg : p.muted,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(t.$3, size: 16, color: active ? p.accent : p.muted),
-                    const SizedBox(width: 6),
-                    Text(
-                      t.$2,
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: active ? FontWeight.w800 : FontWeight.w500,
-                        color: active ? p.onBg : p.muted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          }).toList(),
+              );
+            },
+          ),
         ),
         const SizedBox(height: 14),
         AnimatedSwitcher(
