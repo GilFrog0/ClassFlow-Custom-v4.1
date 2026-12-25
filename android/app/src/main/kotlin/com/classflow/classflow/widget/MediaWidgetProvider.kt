@@ -80,7 +80,7 @@ object MediaWidgetUpdater {
 
         if (cfg.items.isEmpty()) {
             val emptyBmp = createEmptyPlaceholder()
-            rv.setImageViewBitmap(R.id.media_image, emptyBmp)
+            rv.setImageViewBitmap(R.id.media_image, WidgetStyleGallery.applyFrostedIfNeeded(context, emptyBmp, 24f))
             rv.setViewVisibility(R.id.media_empty_hint, View.VISIBLE)
             rv.setViewVisibility(R.id.media_play_badge, View.GONE)
             rv.setViewVisibility(R.id.media_counter, View.GONE)

@@ -75,6 +75,56 @@ object WidgetStyleGallery {
         return bmp
     }
 
+    /** Reusable matte frosted-glass overlay (diagonal sheen, cached micro-grain, top specular edge). */
+    fun drawFrostedOverlay(canvas: Canvas, rect: RectF, radiusPx: Float, strokePx: Float = 1.2f) {
+        val w = rect.width()
+        val h = rect.height()
+        val sheen = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = android.graphics.LinearGradient(
+                rect.left, rect.top, rect.right, rect.bottom,
+                intArrayOf(
+                    android.graphics.Color.argb(46, 255, 255, 255),
+                    android.graphics.Color.argb(14, 255, 255, 255),
+                    android.graphics.Color.argb(8, 255, 255, 255),
+                    android.graphics.Color.argb(26, 255, 255, 255)
+                ),
+                floatArrayOf(0f, 0.35f, 0.72f, 1f),
+                Shader.TileMode.CLAMP
+            )
+        }
+        canvas.drawRoundRect(rect, radiusPx, radiusPx, sheen)
+
+        val noiseShader = BitmapShader(getFrostedNoise(), Shader.TileMode.REPEAT, Shader.TileMode.REPEAT)
+        val grainPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = noiseShader
+            alpha = 210
+        }
+        canvas.drawRoundRect(rect, radiusPx, radiusPx, grainPaint)
+
+        val topHighlight = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = strokePx
+            shader = android.graphics.LinearGradient(
+                rect.left, rect.top, rect.left, rect.top + h * 0.55f,
+                android.graphics.Color.argb(64, 255, 255, 255),
+                android.graphics.Color.argb(0, 255, 255, 255),
+                Shader.TileMode.CLAMP
+            )
+        }
+        canvas.drawRoundRect(rect, radiusPx, radiusPx, topHighlight)
+    }
+
+    /** Return a mutable copy with frosted overlay applied when enabled. */
+    fun applyFrostedIfNeeded(context: Context, src: Bitmap, cornerDp: Float): Bitmap {
+        if (!ExtraWidgetPrefs.load(context).frostedGlass) return src
+        val out = if (src.isMutable) src else src.copy(Bitmap.Config.ARGB_8888, true)
+        val c = Canvas(out)
+        val d = context.resources.displayMetrics.density
+        val rect = RectF(0f, 0f, out.width.toFloat(), out.height.toFloat())
+        drawFrostedOverlay(c, rect, cornerDp * d, (0.85f * d).coerceAtLeast(1f))
+        return out
+    }
+
     fun render(
         context: Context,
         bgStyle: String?,
@@ -142,42 +192,7 @@ object WidgetStyleGallery {
         }
 
         if (frosted) {
-            // Soft diagonal frosted glass sheen
-            val sheen = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                shader = android.graphics.LinearGradient(
-                    0f, 0f, w.toFloat(), h.toFloat(),
-                    intArrayOf(
-                        android.graphics.Color.argb(46, 255, 255, 255),
-                        android.graphics.Color.argb(14, 255, 255, 255),
-                        android.graphics.Color.argb(8, 255, 255, 255),
-                        android.graphics.Color.argb(26, 255, 255, 255)
-                    ),
-                    floatArrayOf(0f, 0.35f, 0.72f, 1f),
-                    Shader.TileMode.CLAMP
-                )
-            }
-            canvas.drawRoundRect(rect, r, r, sheen)
-
-            // Fine matte micro-grain texture (cached once)
-            val noiseShader = BitmapShader(getFrostedNoise(), Shader.TileMode.REPEAT, Shader.TileMode.REPEAT)
-            val grainPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                shader = noiseShader
-                alpha = 210
-            }
-            canvas.drawRoundRect(rect, r, r, grainPaint)
-
-            // Delicate top specular highlight
-            val topHighlight = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                style = Paint.Style.STROKE
-                strokeWidth = stroke
-                shader = android.graphics.LinearGradient(
-                    0f, 0f, 0f, h.toFloat() * 0.55f,
-                    android.graphics.Color.argb(64, 255, 255, 255),
-                    android.graphics.Color.argb(0, 255, 255, 255),
-                    Shader.TileMode.CLAMP
-                )
-            }
-            canvas.drawRoundRect(rect, r, r, topHighlight)
+            drawFrostedOverlay(canvas, rect, r, stroke)
         }
 
         if (android.graphics.Color.alpha(borderColor) > 0) {

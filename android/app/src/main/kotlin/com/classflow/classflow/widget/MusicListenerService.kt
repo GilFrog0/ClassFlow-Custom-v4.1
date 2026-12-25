@@ -94,7 +94,8 @@ object MusicWidgetPrefs {
             cornerDp = style.cornerDp,
             fallbackBgColor = style.bgColor,
             borderColor = style.borderColor,
-            alphaPercent = 96
+            alphaPercent = 96,
+            frosted = ExtraWidgetPrefs.load(context).frostedGlass
         )
     }
 }

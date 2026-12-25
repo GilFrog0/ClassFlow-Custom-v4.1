@@ -388,7 +388,7 @@ class WidgetsHubScreen extends StatefulWidget {
 class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
   static const _channel = MethodChannel('com.classflow.app/widgets');
   int _tab = 0; // 0 = Главная, 1 = Настройки, 2 = Хотбар
-  String _selectedSettingsTarget = 'folder'; // folder | extra | school | media
+  String _selectedSettingsTarget = 'extra'; // folder | extra | school | media
 
   // Active independent folder widgets from Kotlin
   List<Map<String, dynamic>> _folders = [];
@@ -594,12 +594,24 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
     } catch (_) {}
   }
 
+  (String, String, IconData) _previewMetaFor(String widgetKey) => switch (widgetKey) {
+        'weather' => (_weatherCity.toUpperCase(), '-15° · AQI', Icons.air_rounded),
+        'progress' => ('ГОД · ДЕНЬ', '98%', Icons.donut_large_rounded),
+        'sun_moon' => ('08:29 · 16:42', 'Растёт', Icons.wb_twilight_rounded),
+        'battery' => ('БАТАРЕЯ', '84% ⚡', Icons.battery_charging_full_rounded),
+        'dice' => ('КУБИК', '6 · Шахматы', Icons.casino_rounded),
+        'sleep' => ('ТАЙМЕР СНА', '$_sleepDefaultMins мин', Icons.bedtime_rounded),
+        'ai_pill' => ('ИИ-ЧАТ', _aiPillPrompt.isEmpty ? 'Спросить...' : _aiPillPrompt, Icons.auto_awesome_rounded),
+        _ => ('ВИДЖЕТ', 'Превью', Icons.widgets_rounded),
+      };
+
   Widget _perWidgetSlidersSection(ThemePalette p, String widgetKey) {
     final ov = _ovOf(widgetKey);
     final enabled = ov['enabled'] == true;
     final alpha = (ov['alphaPercent'] as int).clamp(0, 100);
     final borderAlpha = (ov['borderAlphaPercent'] as int).clamp(0, 100);
     final corner = (ov['cornerDp'] as int).clamp(0, 36);
+    final meta = _previewMetaFor(widgetKey);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -614,6 +626,64 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
           },
         ),
         if (enabled) ...[
+          // Compact live mini preview (mirrors Style tab)
+          Container(
+            width: double.infinity,
+            margin: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+              color: Color(_extraBg).withValues(alpha: alpha / 100.0),
+              borderRadius: BorderRadius.circular(corner.toDouble()),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: borderAlpha / 100.0),
+                width: 1.0,
+              ),
+              gradient: _extraFrosted
+                  ? LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        Colors.white.withValues(alpha: 0.16),
+                        Color(_extraBg).withValues(alpha: alpha / 100.0),
+                        Colors.white.withValues(alpha: 0.08),
+                      ],
+                    )
+                  : null,
+            ),
+            child: Row(
+              children: [
+                Icon(meta.$3, color: Color(_extraAccent), size: 22),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        meta.$1,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w800,
+                          color: Color(_extraAccent),
+                        ),
+                      ),
+                      Text(
+                        meta.$2,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w900,
+                          color: Color(_extraText),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
           Text('Прозрачность фона: $alpha%', style: TextStyle(fontSize: 12, color: p.onBg)),
           Slider(
             value: alpha.toDouble(),
@@ -866,18 +936,18 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
   // Scrollable pill selector covering ALL widgets & multi-folders
   Widget _buildSettingsTab(ThemePalette p) {
     final targets = <(String, String, IconData)>[
-      ('folder', 'Папки', Icons.folder_rounded),
       ('extra', 'Стиль (все)', Icons.palette_rounded),
+      ('school', 'Школа', Icons.school_rounded),
+      ('music', 'Музыка', Icons.music_note_rounded),
+      ('folder', 'Папки', Icons.folder_rounded),
       ('weather', 'Погода', Icons.air_rounded),
       ('progress', 'Прогресс', Icons.donut_large_rounded),
       ('sun_moon', 'Солнце', Icons.wb_twilight_rounded),
       ('battery', 'Батарея', Icons.battery_charging_full_rounded),
+      ('media', 'Галерея', Icons.photo_rounded),
+      ('ai_pill', 'ИИ-чат', Icons.auto_awesome_rounded),
       ('dice', 'Кубик', Icons.casino_rounded),
       ('sleep', 'Таймер сна', Icons.bedtime_rounded),
-      ('ai_pill', 'ИИ-чат', Icons.auto_awesome_rounded),
-      ('media', 'Галерея', Icons.photo_rounded),
-      ('music', 'Музыка', Icons.music_note_rounded),
-      ('school', 'Школа', Icons.school_rounded),
     ];
 
     return ListView(

@@ -72,7 +72,7 @@ object FolderWidgetUpdater {
         } else {
             renderGlassBg(wDp, hDp, cfg.bgColor, alpha255, cfg.cornerDp.toFloat())
         }
-        rv.setImageViewBitmap(R.id.folder_bg, bgBmp)
+        rv.setImageViewBitmap(R.id.folder_bg, WidgetStyleGallery.applyFrostedIfNeeded(context, bgBmp, cfg.cornerDp.toFloat()))
 
         // Open overlay if user taps the background / title
         val openOverlayIntent = Intent(context, FolderOverlayActivity::class.java).apply {

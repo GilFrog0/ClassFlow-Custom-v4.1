@@ -265,7 +265,7 @@ object WidgetViews {
         } else {
             StyleArt.background(look.style, dims, look.alpha, RightKind.NONE, false)
         }
-        v.setImageViewBitmap(R.id.w_bg, bg)
+        v.setImageViewBitmap(R.id.w_bg, WidgetStyleGallery.applyFrostedIfNeeded(context, bg, look.cornerDp.toFloat()))
 
         val styled = look.style != NativeWidgetStyle.CLASSIC
         val spec = StyleSpecs.of(look.style).recolored(look.customText)
@@ -395,9 +395,10 @@ object WidgetViews {
             RightKind.NONE -> RightKind.NONE
         }
 
+        val wideBg = StyleArt.background(look.style, dims, look.alpha, rightKind, spec.bottomRow)
         v.setImageViewBitmap(
             R.id.w_bg,
-            StyleArt.background(look.style, dims, look.alpha, rightKind, spec.bottomRow)
+            WidgetStyleGallery.applyFrostedIfNeeded(context, wideBg, look.cornerDp.toFloat())
         )
 
         fun size(id: Int, sp: Float) {
