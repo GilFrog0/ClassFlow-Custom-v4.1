@@ -999,8 +999,6 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
             final id = (f['id'] as num?)?.toInt() ?? 0;
             final kind = (f['kind'] as String?) ?? '3×3';
             final title = (f['title'] as String?) ?? '';
-            final rows = (f['rows'] as num?)?.toInt() ?? 3;
-            final cols = (f['cols'] as num?)?.toInt() ?? 3;
             final count = (f['count'] as num?)?.toInt() ?? 0;
             final isContainer = (f['isContainer'] as bool?) ?? false;
             return Padding(

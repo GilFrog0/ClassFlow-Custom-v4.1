@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/classflow_models.dart';
 import '../data/widget_bg_styles.dart';
 import '../models/theme_settings.dart';
+import '../theme/palettes.dart';
 import '../utils/theme_helper.dart';
 import '../widgets/floating_nav_bar.dart';
 import '../widgets/themed_background.dart';
@@ -530,7 +531,6 @@ class _ModsScreenState extends State<ModsScreen> {
   }
 
 
-  @override
   void _openGuideSheet() {
     final p = activePalette(widget.settings,
         platformBrightness: MediaQuery.platformBrightnessOf(context));
@@ -642,6 +642,7 @@ class _ModsScreenState extends State<ModsScreen> {
     );
   }
 
+  @override
   Widget build(BuildContext context) {
     final p = activePalette(widget.settings,
         platformBrightness: MediaQuery.platformBrightnessOf(context));
