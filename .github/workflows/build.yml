@@ -40,7 +40,20 @@ jobs:
 
       - name: Decode keystore (skipped when KEYSTORE_BASE64 is not set)
         if: env.KEYSTORE_BASE64 != ''
-        run: printf '%s' "$KEYSTORE_BASE64" | tr -d ' \t\r\n' | base64 -di > android/app/classflow-release.jks
+        run: |
+          python3 - << 'PY'
+          import os, re, base64, sys
+          raw = os.environ.get("KEYSTORE_BASE64", "")
+          clean = re.sub(r"[^A-Za-z0-9+/=]", "", raw)
+          print(f"KEYSTORE_BASE64 raw_len={len(raw)} clean_len={len(clean)} mod4={len(clean) % 4} eq_count={clean.count('=')}")
+          if len(clean) == 0 or len(clean) % 4 != 0:
+              print("ERROR: KEYSTORE_BASE64 truncated or corrupted on paste (expected clean_len=3540, mod4=0)")
+              sys.exit(1)
+          data = base64.b64decode(clean, validate=True)
+          with open("android/app/classflow-release.jks", "wb") as f:
+              f.write(data)
+          print(f"OK: decoded {len(data)} bytes to android/app/classflow-release.jks")
+          PY
 
       - name: Build release APK
         env:
