@@ -26,7 +26,7 @@ class GameEntry {
 /// Утверждённые 13 оффлайн-игр (без Нардов, УНО и 2048).
 const List<GameEntry> kApprovedGames = [
   // Настольные и тактика (4)
-  GameEntry(id: 'chess', title: 'Шахматы', subtitle: 'Таймер, подсказки и 2 игрока', category: 'Настольные', icon: Icons.castle_rounded),
+  GameEntry(id: 'chess', title: 'Шахматы', subtitle: 'Подсветка ходов и 2 игрока', category: 'Настольные', icon: Icons.castle_rounded),
   GameEntry(id: 'checkers', title: 'Шашки', subtitle: 'Русские и на двоих', category: 'Настольные', icon: Icons.grid_on_rounded),
   GameEntry(id: 'battleship', title: 'Морской бой', subtitle: 'Флот против ИИ или друга', category: 'Настольные', icon: Icons.track_changes_rounded),
   GameEntry(id: 'othello', title: 'Отелло', subtitle: 'Захват углов и переворот фишек', category: 'Настольные', icon: Icons.blur_circular_rounded),

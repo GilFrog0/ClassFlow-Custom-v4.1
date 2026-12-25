@@ -389,6 +389,7 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
   static const _channel = MethodChannel('com.classflow.app/widgets');
   int _tab = 0; // 0 = Главная, 1 = Настройки, 2 = Хотбар
   String _selectedSettingsTarget = 'extra'; // folder | extra | school | media
+  int _previewBackdrop = 0; // 0=dark, 1=light, 2=gradient
 
   // Active independent folder widgets from Kotlin
   List<Map<String, dynamic>> _folders = [];
@@ -571,7 +572,7 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
         },
       );
 
-  Future<void> _saveWidgetOverride(String widgetKey) async {
+  Future<void> _saveWidgetOverride(String widgetKey, {bool silent = false}) async {
     final ov = _ovOf(widgetKey);
     try {
       await _channel.invokeMethod<void>('saveWidgetStyleOverride', {
@@ -581,12 +582,13 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
         'borderAlphaPercent': (ov['borderAlphaPercent'] as int),
         'cornerDp': (ov['cornerDp'] as int),
       });
-      if (!mounted) return;
+      if (!mounted || silent) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
+          duration: const Duration(milliseconds: 1400),
           content: Text(
             ov['enabled'] == true
-                ? 'Свои ползунки применены к этому виджету'
+                ? 'Свой стиль включён и сохраняется автоматически'
                 : 'Виджет снова использует общий стиль',
           ),
         ),
@@ -595,6 +597,8 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
   }
 
   (String, String, IconData) _previewMetaFor(String widgetKey) => switch (widgetKey) {
+        'school' => ('МАТЕМАТИКА', '08:00 · Каб. 204', Icons.school_rounded),
+        'music' => ('ЯНДЕКС МУЗЫКА', 'Трек · Исполнитель', Icons.music_note_rounded),
         'weather' => (_weatherCity.toUpperCase(), '-15° · AQI', Icons.air_rounded),
         'progress' => ('ГОД · ДЕНЬ', '98%', Icons.donut_large_rounded),
         'sun_moon' => ('08:29 · 16:42', 'Растёт', Icons.wb_twilight_rounded),
@@ -612,108 +616,253 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
     final borderAlpha = (ov['borderAlphaPercent'] as int).clamp(0, 100);
     final corner = (ov['cornerDp'] as int).clamp(0, 36);
     final meta = _previewMetaFor(widgetKey);
+
+    final previewBgDecoration = switch (_previewBackdrop) {
+      1 => BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFFE2E8F0), Color(0xFFCBD5E1)],
+          ),
+        ),
+      2 => BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF1D4ED8), Color(0xFF7C3AED), Color(0xFFEC4899)],
+          ),
+        ),
+      _ => BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF0B1020), Color(0xFF151926)],
+          ),
+        ),
+    };
+
+    Widget modeTab(String label, bool active, VoidCallback onTap) {
+      return Expanded(
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            padding: const EdgeInsets.symmetric(vertical: 9),
+            decoration: BoxDecoration(
+              color: active ? p.accent : Colors.transparent,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w800,
+                color: active ? p.accentFg : p.muted,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SizedBox(height: 12),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: Text('Свои ползунки (отдельно от общего стиля)', style: TextStyle(color: p.onBg, fontSize: 13, fontWeight: FontWeight.w700)),
-          value: enabled,
-          onChanged: (v) {
-            setState(() => ov['enabled'] = v);
-            if (!v) _saveWidgetOverride(widgetKey);
-          },
+        const SizedBox(height: 16),
+        Divider(height: 1, color: Colors.white.withValues(alpha: 0.08)),
+        const SizedBox(height: 14),
+        Text(
+          'Стиль этого виджета',
+          style: TextStyle(color: p.onBg, fontSize: 13.5, fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 8),
+        Container(
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.06),
+            borderRadius: BorderRadius.circular(15),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+          ),
+          child: Row(
+            children: [
+              modeTab('Общий стиль', !enabled, () {
+                if (!enabled) return;
+                setState(() => ov['enabled'] = false);
+                _saveWidgetOverride(widgetKey);
+              }),
+              modeTab('Свой стиль', enabled, () {
+                if (enabled) return;
+                setState(() => ov['enabled'] = true);
+                _saveWidgetOverride(widgetKey);
+              }),
+            ],
+          ),
         ),
         if (enabled) ...[
-          // Compact live mini preview (mirrors Style tab)
+          const SizedBox(height: 12),
           Container(
             width: double.infinity,
-            margin: const EdgeInsets.only(bottom: 12),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(
-              color: Color(_extraBg).withValues(alpha: alpha / 100.0),
-              borderRadius: BorderRadius.circular(corner.toDouble()),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: borderAlpha / 100.0),
-                width: 1.0,
-              ),
-              gradient: _extraFrosted
-                  ? LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        Colors.white.withValues(alpha: 0.16),
-                        Color(_extraBg).withValues(alpha: alpha / 100.0),
-                        Colors.white.withValues(alpha: 0.08),
-                      ],
-                    )
-                  : null,
-            ),
-            child: Row(
-              children: [
-                Icon(meta.$3, color: Color(_extraAccent), size: 22),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        meta.$1,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w800,
-                          color: Color(_extraAccent),
-                        ),
-                      ),
-                      Text(
-                        meta.$2,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w900,
-                          color: Color(_extraText),
-                        ),
-                      ),
-                    ],
-                  ),
+            padding: const EdgeInsets.all(10),
+            decoration: previewBgDecoration,
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                color: Color(_extraBg).withValues(alpha: alpha / 100.0),
+                borderRadius: BorderRadius.circular(corner.toDouble()),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: borderAlpha / 100.0),
+                  width: 1.0,
                 ),
-              ],
+                gradient: _extraFrosted
+                    ? LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          Colors.white.withValues(alpha: 0.16),
+                          Color(_extraBg).withValues(alpha: alpha / 100.0),
+                          Colors.white.withValues(alpha: 0.08),
+                        ],
+                      )
+                    : null,
+              ),
+              child: Row(
+                children: [
+                  Icon(meta.$3, color: Color(_extraAccent), size: 22),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          meta.$1,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                            color: Color(_extraAccent),
+                          ),
+                        ),
+                        Text(
+                          meta.$2,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w900,
+                            color: Color(_extraText),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-          Text('Прозрачность фона: $alpha%', style: TextStyle(fontSize: 12, color: p.onBg)),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Text('Фон превью:', style: TextStyle(fontSize: 11.5, color: p.muted)),
+              const SizedBox(width: 8),
+              for (final (idx, label) in [(0, 'Тёмный'), (1, 'Светлый'), (2, 'Обои')])
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: ChoiceChip(
+                    label: Text(label, style: const TextStyle(fontSize: 11)),
+                    selected: _previewBackdrop == idx,
+                    visualDensity: VisualDensity.compact,
+                    onSelected: (_) => setState(() => _previewBackdrop = idx),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('Прозрачность фона', style: TextStyle(fontSize: 12, color: p.onBg)),
+              Text('$alpha%', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.accent)),
+            ],
+          ),
           Slider(
             value: alpha.toDouble(),
             min: 0,
             max: 100,
             onChanged: (v) => setState(() => ov['alphaPercent'] = v.round()),
+            onChangeEnd: (_) => _saveWidgetOverride(widgetKey, silent: true),
           ),
-          Text('Прозрачность контура: $borderAlpha%', style: TextStyle(fontSize: 12, color: p.onBg)),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('Прозрачность контура', style: TextStyle(fontSize: 12, color: p.onBg)),
+              Text('$borderAlpha%', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.accent)),
+            ],
+          ),
           Slider(
             value: borderAlpha.toDouble(),
             min: 0,
             max: 100,
             onChanged: (v) => setState(() => ov['borderAlphaPercent'] = v.round()),
+            onChangeEnd: (_) => _saveWidgetOverride(widgetKey, silent: true),
           ),
-          Text('Скругление: $corner dp', style: TextStyle(fontSize: 12, color: p.onBg)),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('Скругление', style: TextStyle(fontSize: 12, color: p.onBg)),
+              Text('$corner dp', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.accent)),
+            ],
+          ),
           Slider(
             value: corner.toDouble(),
             min: 0,
             max: 36,
             onChanged: (v) => setState(() => ov['cornerDp'] = v.round()),
+            onChangeEnd: (_) => _saveWidgetOverride(widgetKey, silent: true),
           ),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: () => _saveWidgetOverride(widgetKey),
-              icon: const Icon(Icons.tune_rounded, size: 17),
-              label: const Text('Применить ползунки к этому виджету'),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  _extraFrosted
+                      ? 'Матовое стекло: включено (вкладка «Стиль (все)»)'
+                      : 'Матовое стекло: выключено (вкладка «Стиль (все)»)',
+                  style: TextStyle(fontSize: 11.5, color: p.muted),
+                ),
+              ),
+              TextButton.icon(
+                onPressed: () {
+                  setState(() {
+                    ov['enabled'] = false;
+                    ov['alphaPercent'] = _extraAlpha;
+                    ov['borderAlphaPercent'] = _extraBorderAlpha;
+                    ov['cornerDp'] = _extraCorner;
+                  });
+                  _saveWidgetOverride(widgetKey);
+                },
+                icon: const Icon(Icons.restart_alt_rounded, size: 16),
+                label: const Text('Сбросить', style: TextStyle(fontSize: 12)),
+              ),
+            ],
+          ),
+          Text(
+            'Изменения сохраняются автоматически.',
+            style: TextStyle(fontSize: 11, color: p.muted),
+          ),
+        ] else
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              'Сейчас виджет наследует общий стиль из вкладки «Стиль (все)».',
+              style: TextStyle(fontSize: 12, color: p.muted),
             ),
           ),
-        ],
       ],
     );
   }
@@ -958,50 +1107,45 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
           style: TextStyle(fontSize: 13, color: p.muted),
         ),
         const SizedBox(height: 10),
-        SizedBox(
-          height: 64,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: targets.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 8),
-            itemBuilder: (_, idx) {
-              final t = targets[idx];
-              final active = _selectedSettingsTarget == t.$1;
-              return InkWell(
-                borderRadius: BorderRadius.circular(18),
-                onTap: () => setState(() => _selectedSettingsTarget = t.$1),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: active
-                        ? p.accent.withValues(alpha: 0.22)
-                        : p.surfaceSolid.withValues(alpha: 0.94),
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(
-                      color: active ? p.accent : Colors.white.withValues(alpha: 0.09),
-                      width: active ? 1.5 : 1,
-                    ),
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(t.$3, size: 19, color: active ? p.accent : p.muted),
-                      const SizedBox(height: 3),
-                      Text(
-                        t.$2,
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: active ? FontWeight.w800 : FontWeight.w500,
-                          color: active ? p.onBg : p.muted,
-                        ),
-                      ),
-                    ],
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: targets.map((t) {
+            final active = _selectedSettingsTarget == t.$1;
+            return InkWell(
+              borderRadius: BorderRadius.circular(14),
+              onTap: () => setState(() => _selectedSettingsTarget = t.$1),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+                decoration: BoxDecoration(
+                  color: active
+                      ? p.accent.withValues(alpha: 0.22)
+                      : p.surfaceSolid.withValues(alpha: 0.94),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: active ? p.accent : Colors.white.withValues(alpha: 0.09),
+                    width: active ? 1.5 : 1,
                   ),
                 ),
-              );
-            },
-          ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(t.$3, size: 16, color: active ? p.accent : p.muted),
+                    const SizedBox(width: 6),
+                    Text(
+                      t.$2,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: active ? FontWeight.w800 : FontWeight.w500,
+                        color: active ? p.onBg : p.muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }).toList(),
         ),
         const SizedBox(height: 14),
         AnimatedSwitcher(
@@ -1248,7 +1392,7 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
         Text('Готовый фон (15 стилей)', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.muted)),
         const SizedBox(height: 8),
         SizedBox(
-          height: 70,
+          height: 80,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: kWidgetBgStyles.length + 1,
@@ -1261,7 +1405,7 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
               return GestureDetector(
                 onTap: () => setState(() => _extraBgStyle = key),
                 child: Container(
-                  width: 82,
+                  width: 96,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(color: active ? Colors.white : Colors.white24, width: active ? 2.2 : 1),
@@ -1271,17 +1415,17 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
                   alignment: Alignment.bottomCenter,
                   child: Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 4),
                     decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.55),
+                      color: Colors.black.withValues(alpha: 0.58),
                       borderRadius: const BorderRadius.vertical(bottom: Radius.circular(12)),
                     ),
                     child: Text(
                       isNone ? 'Цвет' : st!.label,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700),
+                      style: const TextStyle(color: Colors.white, fontSize: 10, height: 1.15, fontWeight: FontWeight.w700),
                     ),
                   ),
                 ),
@@ -1782,27 +1926,60 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
           'Яндекс Музыка 4×1 (стекло)',
           style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.onBg),
         ),
-        const SizedBox(height: 6),
-        Text(
-          _notifAccessGranted
-              ? 'Доступ к уведомлениям включён — виджет читает трек, артиста и кнопки Яндекс Музыки.'
-              : 'Нужен доступ к уведомлениям, чтобы перехватывать текущий трек и кнопки плеера.',
-          style: TextStyle(fontSize: 12.5, color: _notifAccessGranted ? const Color(0xFF4ADE80) : p.muted),
-        ),
-        const SizedBox(height: 14),
-        SizedBox(
-          width: double.infinity,
-          child: FilledButton.icon(
-            onPressed: () async {
-              try {
-                await _channel.invokeMethod<void>('openNotificationAccessSettings');
-              } catch (_) {}
-            },
-            style: FilledButton.styleFrom(backgroundColor: p.accent),
-            icon: Icon(_notifAccessGranted ? Icons.check_circle_rounded : Icons.settings_rounded),
-            label: Text(_notifAccessGranted ? 'Открыть настройки доступа' : 'Включить доступ автоматически'),
+        const SizedBox(height: 10),
+        if (_notifAccessGranted)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: const Color(0xFF22C55E).withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFF4ADE80).withValues(alpha: 0.35)),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.check_circle_rounded, color: Color(0xFF4ADE80), size: 18),
+                const SizedBox(width: 8),
+                const Expanded(
+                  child: Text(
+                    'Доступ к уведомлениям включён',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF4ADE80)),
+                  ),
+                ),
+                TextButton(
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                  ),
+                  onPressed: () async {
+                    try {
+                      await _channel.invokeMethod<void>('openNotificationAccessSettings');
+                    } catch (_) {}
+                  },
+                  child: const Text('Настроить →', style: TextStyle(fontSize: 12)),
+                ),
+              ],
+            ),
+          )
+        else ...[
+          Text(
+            'Нужен доступ к уведомлениям, чтобы перехватывать текущий трек и кнопки плеера.',
+            style: TextStyle(fontSize: 12.5, color: p.muted),
           ),
-        ),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: () async {
+                try {
+                  await _channel.invokeMethod<void>('openNotificationAccessSettings');
+                } catch (_) {}
+              },
+              style: FilledButton.styleFrom(backgroundColor: p.accent),
+              icon: const Icon(Icons.settings_rounded),
+              label: const Text('Включить доступ автоматически'),
+            ),
+          ),
+        ],
         const SizedBox(height: 10),
         SizedBox(
           width: double.infinity,
@@ -1812,6 +1989,7 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
             label: const Text('Добавить виджет 4×1 на рабочий стол'),
           ),
         ),
+        _perWidgetSlidersSection(p, 'music'),
       ],
     );
   }
@@ -1857,13 +2035,13 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
         ),
         const SizedBox(height: 6),
         Text(
-          'Все школьные стили и таймеры уроков изолированы здесь и не мешают другим виджетам.',
+          'Настрой прозрачность и скругление прямо здесь, либо перейди к расписанию и макетам.',
           style: TextStyle(fontSize: 12.5, color: p.muted),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
         SizedBox(
           width: double.infinity,
-          child: FilledButton.icon(
+          child: OutlinedButton.icon(
             onPressed: () {
               Navigator.of(context).push(
                 MaterialPageRoute(
@@ -1876,11 +2054,11 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
                 ),
               );
             },
-            style: FilledButton.styleFrom(backgroundColor: p.accent),
-            icon: const Icon(Icons.tune_rounded),
-            label: const Text('Открыть настройки школьных виджетов'),
+            icon: const Icon(Icons.dashboard_customize_rounded, size: 18),
+            label: const Text('Расписание и макет школы'),
           ),
         ),
+        _perWidgetSlidersSection(p, 'school'),
       ],
     );
   }

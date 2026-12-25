@@ -74,6 +74,7 @@ class _AirHockeyGameState extends State<AirHockeyGame> with SingleTickerProvider
   double _m2x = 0.5, _m2y = 0.18; // Top player / AI
   int _s1 = 0, _s2 = 0;
   String? _winner;
+  bool _started = false;
 
   @override
   void initState() {
@@ -91,6 +92,7 @@ class _AirHockeyGameState extends State<AirHockeyGame> with SingleTickerProvider
     _s1 = 0;
     _s2 = 0;
     _winner = null;
+    _started = false;
     _resetPuck(1);
     setState(() {});
   }
@@ -123,7 +125,7 @@ class _AirHockeyGameState extends State<AirHockeyGame> with SingleTickerProvider
   }
 
   void _tick() {
-    if (!mounted || _winner != null) return;
+    if (!mounted || _winner != null || !_started) return;
     _px += _vx;
     _py += _vy;
     _vx *= 0.996;
@@ -180,7 +182,7 @@ class _AirHockeyGameState extends State<AirHockeyGame> with SingleTickerProvider
 
   @override
   Widget build(BuildContext context) {
-    final status = _winner ?? 'Счёт: $_s2 (Верх)  :  $_s1 (Низ) · до 7';
+    final status = _winner ?? (!_started ? 'Коснись поля, чтобы начать' : (widget.vsAi ? 'Счёт: $_s2 (ИИ)  :  $_s1 (Вы) · до 7' : 'Счёт: $_s2 (Верх)  :  $_s1 (Низ) · до 7'));
     return Column(
       children: [
         _arcadePill(status, widget.accent, widget.onBg, widget.surface,
@@ -192,7 +194,11 @@ class _AirHockeyGameState extends State<AirHockeyGame> with SingleTickerProvider
               final w = cons.maxWidth;
               final h = cons.maxHeight;
               return GestureDetector(
+                onTapDown: (_) {
+                  if (!_started) setState(() => _started = true);
+                },
                 onPanUpdate: (d) {
+                  if (!_started) _started = true;
                   final nx = (d.localPosition.dx / w).clamp(0.08, 0.92);
                   final ny = (d.localPosition.dy / h).clamp(0.06, 0.94);
                   setState(() {
@@ -1107,6 +1113,7 @@ class _ReactionDuelGameState extends State<ReactionDuelGame> {
   }
 
   void _tap(int player) {
+    if (!mounted) return;
     if (_state == 'idle' || _state == 'result') {
       _startRound();
       return;
@@ -1114,17 +1121,23 @@ class _ReactionDuelGameState extends State<ReactionDuelGame> {
     if (_state == 'wait') {
       _waitTimer?.cancel();
       _aiTimer?.cancel();
-      _score(player == 1 ? 2 : 1, 'Фальстарт Игрока $player!');
+      final who = widget.vsAi ? 'Фальстарт! Очко ИИ' : 'Фальстарт Игрока $player!';
+      _score(player == 1 ? 2 : 1, who);
       return;
     }
     if (_state == 'go') {
+      _waitTimer?.cancel();
       _aiTimer?.cancel();
       final ms = DateTime.now().difference(_goTime!).inMilliseconds;
-      _score(player, 'Игрок $player: $ms мс!');
+      final who = widget.vsAi ? 'Вы: $ms мс!' : 'Игрок $player: $ms мс!';
+      _score(player, who);
     }
   }
 
   void _score(int winner, String text) {
+    _waitTimer?.cancel();
+    _aiTimer?.cancel();
+    if (!mounted) return;
     if (winner == 1) {
       _s1++;
     } else {
@@ -1142,11 +1155,13 @@ class _ReactionDuelGameState extends State<ReactionDuelGame> {
         ? const Color(0xFF16A34A)
         : _state == 'wait'
             ? const Color(0xFF7F1D1D)
-            : widget.surface;
+            : (_state == 'result' && _msg.startsWith('Фальстарт'))
+                ? const Color(0xFF9A3412)
+                : widget.surface;
 
     return Column(
       children: [
-        _arcadePill('Счёт: $_s2 (Верх)  :  $_s1 (Низ)', widget.accent, widget.onBg, widget.surface,
+        _arcadePill(widget.vsAi ? 'Счёт: $_s2 (ИИ)  :  $_s1 (Вы)' : 'Счёт: $_s2 (Верх)  :  $_s1 (Низ)', widget.accent, widget.onBg, widget.surface,
             onReset: () {
               _waitTimer?.cancel();
               _aiTimer?.cancel();

@@ -476,7 +476,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       (
         Icons.app_shortcut_outlined,
         l.t('Иконка приложения', 'App Icon'),
-        l.t('29 иконок в разделе Темы → Иконки ($iconName)',
+        l.t('29 иконок · Темы → Иконки ($iconName)',
             '29 icons in Themes → Icons ($iconName)',
             kk: '29 белгіше — Тақырыптар → Белгішелер ($iconName)',
             uk: '29 іконок у розділі Теми → Іконки ($iconName)'),
@@ -485,7 +485,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       (
         Icons.access_time,
         l.t('Главный экран и часы', 'Home & Clock'),
-        l.t('Секунды, формат 12/24, вид таймера, контраст',
+        l.t('Секунды, 12/24 ч, таймер, контраст',
             'Seconds, 12/24h format, timer style, contrast'),
         () => setState(() => _activeSection = _SettingsSection.home),
       ),

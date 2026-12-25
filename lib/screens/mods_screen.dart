@@ -70,7 +70,7 @@ NavBarStyle? _parseNavStyle(dynamic value) {
 }
 
 
-const String kClassFlowModAiPrompt = '''Ты — генератор JSON-модов для Android-приложения ClassFlow Custom (v4.7+).
+const String kClassFlowModAiPrompt = '''Ты — генератор JSON-модов для Android-приложения ClassFlow Custom v2.7.8 (v4.7.8).
 Выдай ТОЛЬКО валидный JSON-объект (без markdown-комментариев и пояснений) — либо один объект, либо массив объектов.
 
 Обязательные поля каждого мода:
@@ -802,7 +802,7 @@ class _ModsScreenState extends State<ModsScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
                 children: [
                   InkWell(
-                    onTap: _pickFile,
+                    onTap: () => setState(() => _tab = 1),
                     borderRadius: BorderRadius.circular(18),
                     child: Container(
                       padding: const EdgeInsets.symmetric(
@@ -852,35 +852,30 @@ class _ModsScreenState extends State<ModsScreen> {
                     ),
                   ),
                   const SizedBox(height: 14),
-                  SizedBox(
-                    height: 36,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: filters.length,
-                      separatorBuilder: (_, __) => const SizedBox(width: 8),
-                      itemBuilder: (context, i) {
-                        final f = filters[i];
-                        final active = _filter == f;
-                        return ChoiceChip(
-                          label: Text(f),
-                          selected: active,
-                          onSelected: (_) => setState(() => _filter = f),
-                          selectedColor: p.accent,
-                          backgroundColor: p.surfaceSolid,
-                          labelStyle: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: active ? p.accentFg : p.onBg,
-                          ),
-                          side: BorderSide(
-                            color: active ? p.accent : p.borderSubtle,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                        );
-                      },
-                    ),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: filters.map((f) {
+                      final active = _filter == f;
+                      return ChoiceChip(
+                        label: Text(f),
+                        selected: active,
+                        onSelected: (_) => setState(() => _filter = f),
+                        selectedColor: p.accent,
+                        backgroundColor: p.surfaceSolid,
+                        labelStyle: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: active ? p.accentFg : p.onBg,
+                        ),
+                        side: BorderSide(
+                          color: active ? p.accent : p.borderSubtle,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                      );
+                    }).toList(),
                   ),
                   const SizedBox(height: 20),
                   if (filtered.isEmpty)
