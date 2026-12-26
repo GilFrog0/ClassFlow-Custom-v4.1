@@ -9,7 +9,6 @@ import 'models/theme_settings.dart';
 import 'screens/games_hub_screen.dart';
 import 'screens/hub_home_screen.dart';
 import 'screens/fluid_easter_egg_screen.dart';
-import 'screens/qr_studio_screen.dart';
 import 'screens/mods_screen.dart';
 import 'screens/school_hub_screen.dart';
 import 'screens/settings_screen.dart';
@@ -348,17 +347,6 @@ class _ClassFlowAppState extends State<ClassFlowApp>
     );
   }
 
-  void _openQrStudio() {
-    _navKey.currentState?.push(
-      MaterialPageRoute<void>(
-        builder: (_) => ValueListenableBuilder<AppSettings>(
-          valueListenable: _settingsNotifier,
-          builder: (_, live, __) => QrStudioScreen(settings: live),
-        ),
-      ),
-    );
-  }
-
   void _openFluidEasterEgg() {
     _navKey.currentState?.push(
       MaterialPageRoute<void>(
@@ -401,7 +389,7 @@ class _ClassFlowAppState extends State<ClassFlowApp>
         return MaterialApp(
           navigatorKey: _navKey,
           scaffoldMessengerKey: _messengerKey,
-          title: settings.appTitle.isEmpty ? 'cat_widgets V4.9.1.1' : settings.appTitle,
+          title: settings.appTitle.isEmpty ? 'cat_widgets' : settings.appTitle,
           debugShowCheckedModeBanner: false,
           theme: theme,
           builder: (context, child) {
@@ -428,7 +416,6 @@ class _ClassFlowAppState extends State<ClassFlowApp>
                 onOpenMods: _openMods,
                 onOpenThemes: _openThemes,
                 onOpenSettings: _openSettings,
-                onOpenQrStudio: _openQrStudio,
                 onOpenFluidEasterEgg: _openFluidEasterEgg,
                 onEditTitle: _editTitle,
               ),

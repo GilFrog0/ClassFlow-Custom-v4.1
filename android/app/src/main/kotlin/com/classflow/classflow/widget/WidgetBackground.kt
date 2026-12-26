@@ -31,7 +31,7 @@ object WidgetBackground {
         val k = MAX_SIDE_PX / maxOf(w, h)
         val bw = (w * k).toInt().coerceAtLeast(2)
         val bh = (h * k).toInt().coerceAtLeast(2)
-        val r = minOf(look.cornerDp * k, minOf(bw, bh) / 2f)
+        val r = minOf(look.cornerDp.coerceIn(0, 26) * k, minOf(bw, bh) * 0.22f)
 
         val bitmap = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)

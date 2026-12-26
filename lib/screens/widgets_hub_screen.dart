@@ -207,6 +207,22 @@ const _kCategories = <_WidgetCategory>[
     ],
   ),
   _WidgetCategory(
+    id: 'speedtest',
+    title: 'SPEEDTEST',
+    sizesSummary: '4×2 · Скорость, Ping и Jitter',
+    icon: Icons.speed_rounded,
+    variants: [
+      _WidgetVariant(
+        sizeLabel: '4×2',
+        title: 'SPEEDTEST 4×2',
+        subtitle: 'Скачать, загрузить, Ping и Jitter · тап или таймер от 5 мин',
+        pinKey: 'speedtest4x2',
+        icon: Icons.speed_rounded,
+        aspectRatio: 2.0,
+      ),
+    ],
+  ),
+  _WidgetCategory(
     id: 'clock',
     title: 'ЧАСЫ',
     sizesSummary: '2×2 · Крупные цифры',
@@ -411,6 +427,8 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
   String _extraCustomPhoto = '';
   bool _extraEdgeLight = false;
   bool _extraSolidPanels = false;
+  int _extraTextScale = 100;
+  int _speedtestInterval = 0;
 
   // Dedicated per-widget customization prefs
   String _weatherCity = 'Бишкек';
@@ -461,6 +479,11 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
         _extraCustomPhoto = (ep['customPhotoPath'] as String?) ?? _extraCustomPhoto;
         _extraEdgeLight = (ep['edgeLight'] as bool?) ?? _extraEdgeLight;
         _extraSolidPanels = (ep['solidPanels'] as bool?) ?? _extraSolidPanels;
+        _extraTextScale = ((ep['textScalePercent'] as num?)?.toInt() ?? _extraTextScale).clamp(75, 140);
+      }
+      final stp = await _channel.invokeMethod<Map<dynamic, dynamic>>('getSpeedtestPrefs');
+      if (stp != null && mounted) {
+        _speedtestInterval = (stp['intervalMinutes'] as num?)?.toInt() ?? _speedtestInterval;
       }
       final cp = await _channel.invokeMethod<Map<dynamic, dynamic>>('getWidgetCustomPrefs');
       if (cp != null && mounted) {
@@ -474,7 +497,7 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
         _dicePool = (cp['dicePool'] as String?) ?? _dicePool;
         _sleepDefaultMins = (cp['sleepDefaultMins'] as num?)?.toInt() ?? _sleepDefaultMins;
       }
-      for (final wk in ['school', 'music', 'weather', 'progress', 'sun_moon', 'battery', 'dice', 'sleep', 'ai_pill']) {
+      for (final wk in ['school', 'music', 'temp', 'system', 'speedtest', 'weather', 'progress', 'sun_moon', 'battery', 'dice', 'sleep', 'ai_pill']) {
         final ov = await _channel.invokeMethod<Map<dynamic, dynamic>>('getWidgetStyleOverride', {'widgetKey': wk});
         if (ov != null && mounted) {
           _widgetOverrides[wk] = {
@@ -490,6 +513,7 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
             'customPhotoPath': (ov['customPhotoPath'] as String?) ?? _extraCustomPhoto,
             'edgeLight': (ov['edgeLight'] as bool?) ?? _extraEdgeLight,
             'solidPanels': (ov['solidPanels'] as bool?) ?? _extraSolidPanels,
+            'textScalePercent': ((ov['textScalePercent'] as num?)?.toInt() ?? _extraTextScale).clamp(75, 140),
           };
         }
       }
@@ -520,7 +544,7 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
           content: Text(
             ok == true
                 ? 'Запрос на добавление «$label» отправлен на рабочий стол'
-                : 'Удерживай рабочий стол → Виджеты → ClassFlow → $label',
+                : 'Удерживай рабочий стол → Виджеты → cat_widgets → $label',
           ),
         ),
       );
@@ -554,6 +578,7 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
         'customPhotoPath': _extraCustomPhoto,
         'edgeLight': _extraEdgeLight,
         'solidPanels': _extraSolidPanels,
+        'textScalePercent': _extraTextScale,
       });
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -595,6 +620,7 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
           'customPhotoPath': _extraCustomPhoto,
           'edgeLight': _extraEdgeLight,
           'solidPanels': _extraSolidPanels,
+          'textScalePercent': _extraTextScale,
         },
       );
 
@@ -615,6 +641,7 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
         'customPhotoPath': (ov['customPhotoPath'] as String?) ?? _extraCustomPhoto,
         'edgeLight': (ov['edgeLight'] as bool?) ?? _extraEdgeLight,
         'solidPanels': (ov['solidPanels'] as bool?) ?? _extraSolidPanels,
+        'textScalePercent': ((ov['textScalePercent'] as int?) ?? _extraTextScale).clamp(75, 140),
       });
       if (!mounted || silent) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -636,6 +663,9 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
         'weather' => (_weatherCity.toUpperCase(), '-15° · AQI', Icons.air_rounded),
         'progress' => ('ГОД · ДЕНЬ', '98%', Icons.donut_large_rounded),
         'sun_moon' => ('08:29 · 16:42', 'Растёт', Icons.wb_twilight_rounded),
+        'temp' => ('ТЕМПЕРАТУРА', '36°C · CPU 58°C', Icons.thermostat_rounded),
+        'system' => ('СИСТЕМА 4×2', 'ОЗУ · Батарея · CPU', Icons.memory_rounded),
+        'speedtest' => ('SPEEDTEST', 'Ping 20 мс · Jitter 3 мс', Icons.speed_rounded),
         'battery' => ('БАТАРЕЯ', '84% ⚡', Icons.battery_charging_full_rounded),
         'dice' => ('КУБИК', '6 · Шахматы', Icons.casino_rounded),
         'sleep' => ('ТАЙМЕР СНА', '$_sleepDefaultMins мин', Icons.bedtime_rounded),
@@ -656,7 +686,7 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
     final frosted = (ov['frostedGlass'] as bool?) ?? _extraFrosted;
     final alpha = ((ov['alphaPercent'] as int?) ?? _extraAlpha).clamp(0, 100);
     final borderAlpha = ((ov['borderAlphaPercent'] as int?) ?? _extraBorderAlpha).clamp(0, 100);
-    final corner = ((ov['cornerDp'] as int?) ?? _extraCorner).clamp(0, 36);
+    final corner = ((ov['cornerDp'] as int?) ?? _extraCorner).clamp(0, 26);
     final meta = _previewMetaFor(widgetKey);
 
     final previewBgDecoration = switch (_previewBackdrop) {
@@ -1041,8 +1071,20 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
           Slider(
             value: corner.toDouble(),
             min: 0,
-            max: 36,
+            max: 26,
             onChanged: (v) => setState(() => ov['cornerDp'] = v.round()),
+            onChangeEnd: (_) => _saveWidgetOverride(widgetKey, silent: true),
+          ),
+          Text(
+            'Масштаб текста (размер): ${((ov['textScalePercent'] as int?) ?? _extraTextScale).clamp(75, 140)}%',
+            style: TextStyle(fontSize: 12.5, color: p.onBg),
+          ),
+          Slider(
+            value: ((ov['textScalePercent'] as int?) ?? _extraTextScale).clamp(75, 140).toDouble(),
+            min: 75,
+            max: 140,
+            divisions: 13,
+            onChanged: (v) => setState(() => ov['textScalePercent'] = v.round()),
             onChangeEnd: (_) => _saveWidgetOverride(widgetKey, silent: true),
           ),
           SwitchListTile(
@@ -1314,6 +1356,9 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
       ('school', 'Школа', Icons.school_rounded),
       ('music', 'Музыка', Icons.music_note_rounded),
       ('folder', 'Папки', Icons.folder_rounded),
+      ('temp', 'Темп 2×2', Icons.thermostat_rounded),
+      ('system', 'Система 4×2', Icons.memory_rounded),
+      ('speedtest', 'Speedtest', Icons.speed_rounded),
       ('weather', 'Погода', Icons.air_rounded),
       ('progress', 'Прогресс', Icons.donut_large_rounded),
       ('sun_moon', 'Солнце', Icons.wb_twilight_rounded),
@@ -1391,6 +1436,9 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
             child: switch (_selectedSettingsTarget) {
               'folder' => _folderSettingsCard(p),
               'extra' => _extraSettingsCard(p),
+              'temp' => _tempSettingsCard(p),
+              'system' => _systemSettingsCard(p),
+              'speedtest' => _speedtestSettingsCard(p),
               'weather' => _weatherSettingsCard(p),
               'progress' => _progressSettingsCard(p),
               'sun_moon' => _sunMoonSettingsCard(p),
@@ -1750,12 +1798,20 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
           max: 100,
           onChanged: (v) => setState(() => _extraBorderAlpha = v.round()),
         ),
-        Text('Скругление: $_extraCorner dp', style: TextStyle(fontSize: 12.5, color: p.onBg)),
+        Text('Скругление: ${_extraCorner.clamp(0, 26)} dp', style: TextStyle(fontSize: 12.5, color: p.onBg)),
         Slider(
-          value: _extraCorner.toDouble(),
+          value: _extraCorner.clamp(0, 26).toDouble(),
           min: 0,
-          max: 36,
+          max: 26,
           onChanged: (v) => setState(() => _extraCorner = v.round()),
+        ),
+        Text('Масштаб текста (размер): $_extraTextScale%', style: TextStyle(fontSize: 12.5, color: p.onBg)),
+        Slider(
+          value: _extraTextScale.clamp(75, 140).toDouble(),
+          min: 75,
+          max: 140,
+          divisions: 13,
+          onChanged: (v) => setState(() => _extraTextScale = v.round()),
         ),
         Row(
           children: [
@@ -1888,6 +1944,170 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
           ),
         ),
         _perWidgetSlidersSection(p, 'weather'),
+      ],
+    );
+  }
+
+  Future<void> _saveSpeedtestInterval(int minutes) async {
+    setState(() => _speedtestInterval = minutes);
+    try {
+      await _channel.invokeMethod<void>('saveSpeedtestPrefs', {'intervalMinutes': minutes});
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            minutes == 0
+                ? 'Speedtest: запуск только вручную по тапу'
+                : 'Speedtest: автозапуск каждые $minutes мин',
+          ),
+        ),
+      );
+    } catch (_) {}
+  }
+
+  Future<void> _runSpeedtestNow() async {
+    try {
+      await _channel.invokeMethod<void>('runSpeedtestNow');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Замер скорости запущен — смотри виджет Speedtest')),
+      );
+    } catch (_) {}
+  }
+
+  Widget _tempSettingsCard(ThemePalette p) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Температура 2×2', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.onBg)),
+        const SizedBox(height: 6),
+        Text(
+          'Реальная температура батареи и датчиков CPU. Ниже можно выбрать свой фон, обои, рамку и масштаб текста именно для этого виджета.',
+          style: TextStyle(fontSize: 12.5, color: p.muted),
+        ),
+        const SizedBox(height: 10),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            onPressed: () => _pin('temp2x2', 'ТЕМПЕРАТУРА 2×2'),
+            style: FilledButton.styleFrom(backgroundColor: p.accent),
+            icon: const Icon(Icons.add_rounded, size: 18),
+            label: const Text('Добавить на рабочий стол'),
+          ),
+        ),
+        _perWidgetSlidersSection(p, 'temp'),
+      ],
+    );
+  }
+
+  Widget _systemSettingsCard(ThemePalette p) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Температура и система 4×2 (2×4)', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.onBg)),
+        const SizedBox(height: 6),
+        Text(
+          'Заряд, температура батареи и CPU, а также занятая ОЗУ. Включи «Свой стиль» ниже для отдельных обоев, прозрачности и размера текста.',
+          style: TextStyle(fontSize: 12.5, color: p.muted),
+        ),
+        const SizedBox(height: 10),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            onPressed: () => _pin('system4x2', 'СИСТЕМА 4×2'),
+            style: FilledButton.styleFrom(backgroundColor: p.accent),
+            icon: const Icon(Icons.add_rounded, size: 18),
+            label: const Text('Добавить на рабочий стол'),
+          ),
+        ),
+        _perWidgetSlidersSection(p, 'system'),
+      ],
+    );
+  }
+
+  Widget _speedtestSettingsCard(ThemePalette p) {
+    final options = <(int, String)>[
+      (0, 'Только тап'),
+      (5, '5 мин'),
+      (15, '15 мин'),
+      (30, '30 мин'),
+      (60, '60 мин'),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Speedtest 4×2', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.onBg)),
+        const SizedBox(height: 6),
+        Text(
+          'Показывает Скачать (Mbps), Загрузить (Mbps), Ping и Jitter прямо на рабочем столе в стиле Liquid Glass.',
+          style: TextStyle(fontSize: 12.5, color: p.muted),
+        ),
+        const SizedBox(height: 12),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF59E0B).withValues(alpha: 0.14),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xFFF59E0B).withValues(alpha: 0.45)),
+          ),
+          child: const Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.warning_amber_rounded, color: Color(0xFFFBBF24), size: 18),
+              SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Чем меньше время повторного запуска, тем выше нагрузка на батарею, ОЗУ и расход трафика.',
+                  style: TextStyle(color: Color(0xFFFDE68A), fontSize: 12, height: 1.35, fontWeight: FontWeight.w600),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        Text('Интервал автозапуска', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.muted)),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: options.map((opt) {
+            final sel = _speedtestInterval == opt.$1;
+            return ChoiceChip(
+              label: Text(opt.$2),
+              selected: sel,
+              selectedColor: p.accent.withValues(alpha: 0.25),
+              onSelected: (_) => _saveSpeedtestInterval(opt.$1),
+            );
+          }).toList(),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'HyperOS 4 / One UI 7: для стабильной работы таймера на 5 мин отключи ограничение батареи и разреши автозапуск для cat_widgets.',
+          style: TextStyle(fontSize: 11.5, color: p.muted),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: FilledButton.icon(
+                onPressed: _runSpeedtestNow,
+                style: FilledButton.styleFrom(backgroundColor: p.accent),
+                icon: const Icon(Icons.speed_rounded, size: 18),
+                label: const Text('Тест сейчас'),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () => _pin('speedtest4x2', 'SPEEDTEST 4×2'),
+                icon: const Icon(Icons.add_rounded, size: 18),
+                label: const Text('На экран'),
+              ),
+            ),
+          ],
+        ),
+        _perWidgetSlidersSection(p, 'speedtest'),
       ],
     );
   }

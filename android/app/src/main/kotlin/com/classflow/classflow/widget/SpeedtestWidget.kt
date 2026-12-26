@@ -1,0 +1,368 @@
+package com.classflow.classflow.widget
+
+import android.app.AlarmManager
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.os.SystemClock
+import android.util.TypedValue
+import android.widget.RemoteViews
+import com.classflow.classflow.R
+import java.net.HttpURLConnection
+import java.net.URL
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import kotlin.concurrent.thread
+import kotlin.math.abs
+
+object SpeedtestPrefs {
+    private const val PREFS = "cat_widgets_speedtest"
+    const val ACTION_RUN = "com.classflow.classflow.SPEEDTEST_RUN"
+    const val ACTION_AUTO_TICK = "com.classflow.classflow.SPEEDTEST_AUTO_TICK"
+
+    data class State(
+        val downloadMbps: Double = -1.0,
+        val uploadMbps: Double = -1.0,
+        val pingMs: Int = -1,
+        val dlPingMs: Int = -1,
+        val ulPingMs: Int = -1,
+        val jitterMs: Int = -1,
+        val lastTime: String = "",
+        val running: Boolean = false,
+        val error: String = "",
+        val intervalMinutes: Int = 0 // 0 = manual only, else 5 / 15 / 30 / 60
+    )
+
+    fun load(context: Context): State {
+        val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        return State(
+            downloadMbps = Double.fromBits(p.getLong("dlBits", (-1.0).toRawBits())),
+            uploadMbps = Double.fromBits(p.getLong("ulBits", (-1.0).toRawBits())),
+            pingMs = p.getInt("pingMs", -1),
+            dlPingMs = p.getInt("dlPingMs", -1),
+            ulPingMs = p.getInt("ulPingMs", -1),
+            jitterMs = p.getInt("jitterMs", -1),
+            lastTime = p.getString("lastTime", "") ?: "",
+            running = p.getBoolean("running", false),
+            error = p.getString("error", "") ?: "",
+            intervalMinutes = p.getInt("intervalMinutes", 0).coerceIn(0, 240)
+        )
+    }
+
+    fun saveInterval(context: Context, minutes: Int) {
+        val clean = if (minutes <= 0) 0 else minutes.coerceIn(5, 240)
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putInt("intervalMinutes", clean)
+            .apply()
+        schedule(context, clean)
+    }
+
+    fun setRunning(context: Context, running: Boolean, error: String = "") {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putBoolean("running", running)
+            .putString("error", error)
+            .apply()
+    }
+
+    fun saveResult(
+        context: Context,
+        dlMbps: Double,
+        ulMbps: Double,
+        pingMs: Int,
+        dlPingMs: Int,
+        ulPingMs: Int,
+        jitterMs: Int
+    ) {
+        val now = SimpleDateFormat("HH:mm", Locale.US).format(Date())
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putLong("dlBits", dlMbps.toRawBits())
+            .putLong("ulBits", ulMbps.toRawBits())
+            .putInt("pingMs", pingMs)
+            .putInt("dlPingMs", dlPingMs)
+            .putInt("ulPingMs", ulPingMs)
+            .putInt("jitterMs", jitterMs)
+            .putString("lastTime", now)
+            .putBoolean("running", false)
+            .putString("error", "")
+            .apply()
+    }
+
+    fun schedule(context: Context, intervalMinutes: Int) {
+        try {
+            val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            val intent = Intent(context, WidgetSpeedtest4x2::class.java).apply {
+                action = ACTION_AUTO_TICK
+            }
+            val pi = PendingIntent.getBroadcast(
+                context,
+                8812,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            am.cancel(pi)
+            if (intervalMinutes >= 5) {
+                val intervalMs = intervalMinutes * 60_000L
+                val triggerAt = SystemClock.elapsedRealtime() + intervalMs
+                // Non-wakeup alarm so we respect battery & HyperOS 4 / One UI 7 doze rules
+                am.setInexactRepeating(AlarmManager.ELAPSED_REALTIME, triggerAt, intervalMs, pi)
+            }
+        } catch (_: Exception) {}
+    }
+
+    fun hasNetwork(context: Context): Boolean {
+        return try {
+            val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+            val net = cm.activeNetwork ?: return false
+            val caps = cm.getNetworkCapabilities(net) ?: return false
+            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+        } catch (_: Exception) {
+            false
+        }
+    }
+}
+
+class WidgetSpeedtest4x2 : AppWidgetProvider() {
+    override fun onUpdate(context: Context, mgr: AppWidgetManager, ids: IntArray) {
+        update(context, mgr, ids)
+        val st = SpeedtestPrefs.load(context)
+        if (st.intervalMinutes >= 5) {
+            SpeedtestPrefs.schedule(context, st.intervalMinutes)
+        }
+    }
+
+    override fun onDisabled(context: Context) {
+        super.onDisabled(context)
+        SpeedtestPrefs.schedule(context, 0)
+    }
+
+    override fun onReceive(context: Context, intent: Intent) {
+        super.onReceive(context, intent)
+        val act = intent.action ?: return
+        if (act == SpeedtestPrefs.ACTION_RUN || act == SpeedtestPrefs.ACTION_AUTO_TICK) {
+            val appCtx = context.applicationContext
+            val current = SpeedtestPrefs.load(appCtx)
+            if (current.running) return
+            val pending = goAsync()
+            runTestAsync(appCtx) {
+                try {
+                    pending.finish()
+                } catch (_: Exception) {}
+            }
+        }
+    }
+
+    companion object {
+        private const val DL_BYTES = 5_000_000 // ~5 MB lightweight check
+        private const val UL_BYTES = 1_500_000 // ~1.5 MB lightweight check
+
+        private fun measurePingOnce(): Int {
+            var conn: HttpURLConnection? = null
+            return try {
+                val t0 = SystemClock.elapsedRealtime()
+                conn = (URL("https://speed.cloudflare.com/__down?bytes=0").openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 4500
+                    readTimeout = 4500
+                    useCaches = false
+                    requestMethod = "GET"
+                }
+                conn.responseCode
+                val dt = (SystemClock.elapsedRealtime() - t0).toInt()
+                dt.coerceIn(1, 9999)
+            } catch (_: Exception) {
+                -1
+            } finally {
+                try { conn?.disconnect() } catch (_: Exception) {}
+            }
+        }
+
+        private fun measureDownload(): Double {
+            var conn: HttpURLConnection? = null
+            return try {
+                conn = (URL("https://speed.cloudflare.com/__down?bytes=$DL_BYTES").openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 7000
+                    readTimeout = 12000
+                    useCaches = false
+                    requestMethod = "GET"
+                }
+                val buf = ByteArray(16 * 1024)
+                var total = 0L
+                val t0 = SystemClock.elapsedRealtime()
+                conn.inputStream.use { input ->
+                    while (true) {
+                        val n = input.read(buf)
+                        if (n <= 0) break
+                        total += n
+                    }
+                }
+                val sec = ((SystemClock.elapsedRealtime() - t0) / 1000.0).coerceAtLeast(0.05)
+                (total * 8.0) / 1_000_000.0 / sec
+            } catch (_: Exception) {
+                -1.0
+            } finally {
+                try { conn?.disconnect() } catch (_: Exception) {}
+            }
+        }
+
+        private fun measureUpload(): Double {
+            var conn: HttpURLConnection? = null
+            return try {
+                val payload = ByteArray(UL_BYTES) { 0x42 }
+                conn = (URL("https://speed.cloudflare.com/__up").openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 7000
+                    readTimeout = 12000
+                    useCaches = false
+                    doOutput = true
+                    requestMethod = "POST"
+                    setFixedLengthStreamingMode(payload.size)
+                    setRequestProperty("Content-Type", "application/octet-stream")
+                }
+                val t0 = SystemClock.elapsedRealtime()
+                conn.outputStream.use { out ->
+                    out.write(payload)
+                    out.flush()
+                }
+                conn.responseCode
+                val sec = ((SystemClock.elapsedRealtime() - t0) / 1000.0).coerceAtLeast(0.05)
+                (payload.size * 8.0) / 1_000_000.0 / sec
+            } catch (_: Exception) {
+                -1.0
+            } finally {
+                try { conn?.disconnect() } catch (_: Exception) {}
+            }
+        }
+
+        fun runTestAsync(context: Context, onDone: (() -> Unit)? = null) {
+            if (!SpeedtestPrefs.hasNetwork(context)) {
+                SpeedtestPrefs.setRunning(context, false, "Нет сети")
+                updateAll(context)
+                onDone?.invoke()
+                return
+            }
+            SpeedtestPrefs.setRunning(context, true, "")
+            updateAll(context)
+            thread(name = "cat_widgets_speedtest") {
+                try {
+                    val pings = mutableListOf<Int>()
+                    repeat(4) {
+                        val p = measurePingOnce()
+                        if (p > 0) pings.add(p)
+                    }
+                    val avgPing = if (pings.isNotEmpty()) pings.average().toInt() else -1
+                    var jitter = -1
+                    if (pings.size >= 2) {
+                        var sum = 0
+                        for (i in 1 until pings.size) {
+                            sum += abs(pings[i] - pings[i - 1])
+                        }
+                        jitter = sum / (pings.size - 1)
+                    }
+
+                    val dl = measureDownload()
+                    val dlPing = measurePingOnce()
+                    val ul = measureUpload()
+                    val ulPing = measurePingOnce()
+
+                    if (dl < 0 && ul < 0) {
+                        SpeedtestPrefs.setRunning(context, false, "Ошибка")
+                    } else {
+                        SpeedtestPrefs.saveResult(
+                            context = context,
+                            dlMbps = dl.coerceAtLeast(0.0),
+                            ulMbps = ul.coerceAtLeast(0.0),
+                            pingMs = avgPing,
+                            dlPingMs = dlPing,
+                            ulPingMs = ulPing,
+                            jitterMs = jitter
+                        )
+                    }
+                } catch (_: Exception) {
+                    SpeedtestPrefs.setRunning(context, false, "Ошибка")
+                } finally {
+                    updateAll(context)
+                    onDone?.invoke()
+                }
+            }
+        }
+
+        fun updateAll(context: Context) {
+            try {
+                val mgr = AppWidgetManager.getInstance(context)
+                val ids = mgr.getAppWidgetIds(ComponentName(context, WidgetSpeedtest4x2::class.java))
+                if (ids.isNotEmpty()) update(context, mgr, ids)
+            } catch (_: Exception) {}
+        }
+
+        fun update(context: Context, mgr: AppWidgetManager, ids: IntArray) {
+            val st = SpeedtestPrefs.load(context)
+            val cfg = ExtraWidgetPrefs.loadFor(context, "speedtest")
+            val sc = (cfg.textScalePercent / 100f).coerceIn(0.75f, 1.4f)
+
+            val statusText = when {
+                st.running -> "Тест..."
+                st.error.isNotBlank() -> st.error
+                st.lastTime.isNotBlank() -> if (st.intervalMinutes >= 5) "${st.lastTime} · ${st.intervalMinutes}м" else st.lastTime
+                else -> "Тап — тест"
+            }
+
+            val dlStr = if (st.downloadMbps >= 0) String.format(Locale.US, "%.2f", st.downloadMbps) else "—"
+            val ulStr = if (st.uploadMbps >= 0) String.format(Locale.US, "%.2f", st.uploadMbps) else "—"
+            val pingParts = buildString {
+                append("Ping: ")
+                append(if (st.pingMs > 0) "${st.pingMs}" else "—")
+                if (st.dlPingMs > 0 && st.ulPingMs > 0) {
+                    append(" / ${st.dlPingMs} / ${st.ulPingMs}")
+                }
+                append(" мс")
+            }
+            val jitterStr = "Jitter: " + (if (st.jitterMs >= 0) "${st.jitterMs} мс" else "— мс")
+
+            val tapIntent = Intent(context, WidgetSpeedtest4x2::class.java).apply {
+                action = SpeedtestPrefs.ACTION_RUN
+            }
+            val tapPi = PendingIntent.getBroadcast(
+                context,
+                8811,
+                tapIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+
+            val softText = (cfg.textColor and 0x00FFFFFF) or (0xCC shl 24)
+            for (id in ids) {
+                val rv = RemoteViews(context.packageName, R.layout.widget_speedtest_4x2)
+                rv.setTextViewText(R.id.wst_status, statusText)
+                rv.setTextViewText(R.id.wst_dl_val, dlStr)
+                rv.setTextViewText(R.id.wst_ul_val, ulStr)
+                rv.setTextViewText(R.id.wst_ping, pingParts)
+                rv.setTextViewText(R.id.wst_jitter, jitterStr)
+
+                rv.setTextColor(R.id.wst_title, cfg.accentColor)
+                rv.setTextColor(R.id.wst_status, softText)
+                rv.setTextColor(R.id.wst_dl_val, cfg.textColor)
+                rv.setTextColor(R.id.wst_ul_val, cfg.textColor)
+                rv.setTextColor(R.id.wst_ping, cfg.textColor)
+                rv.setTextColor(R.id.wst_jitter, softText)
+
+                rv.setTextViewTextSize(R.id.wst_title, TypedValue.COMPLEX_UNIT_SP, 11f * sc)
+                rv.setTextViewTextSize(R.id.wst_status, TypedValue.COMPLEX_UNIT_SP, 10f * sc)
+                rv.setTextViewTextSize(R.id.wst_dl_label, TypedValue.COMPLEX_UNIT_SP, 10f * sc)
+                rv.setTextViewTextSize(R.id.wst_dl_val, TypedValue.COMPLEX_UNIT_SP, 22f * sc)
+                rv.setTextViewTextSize(R.id.wst_dl_unit, TypedValue.COMPLEX_UNIT_SP, 10f * sc)
+                rv.setTextViewTextSize(R.id.wst_ul_label, TypedValue.COMPLEX_UNIT_SP, 10f * sc)
+                rv.setTextViewTextSize(R.id.wst_ul_val, TypedValue.COMPLEX_UNIT_SP, 22f * sc)
+                rv.setTextViewTextSize(R.id.wst_ul_unit, TypedValue.COMPLEX_UNIT_SP, 10f * sc)
+                rv.setTextViewTextSize(R.id.wst_ping, TypedValue.COMPLEX_UNIT_SP, 11f * sc)
+                rv.setTextViewTextSize(R.id.wst_jitter, TypedValue.COMPLEX_UNIT_SP, 11f * sc)
+
+                ExtraWidgetPrefs.applyBg(context, rv, cfg, 320f, 160f)
+                rv.setOnClickPendingIntent(R.id.wst_root, tapPi)
+                mgr.updateAppWidget(id, rv)
+            }
+        }
+    }
+}

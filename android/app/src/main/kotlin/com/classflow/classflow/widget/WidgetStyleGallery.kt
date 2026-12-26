@@ -206,13 +206,15 @@ object WidgetStyleGallery {
         val out = if (src.isMutable) src else src.copy(Bitmap.Config.ARGB_8888, true)
         val c = Canvas(out)
         val d = context.resources.displayMetrics.density
-        val rect = RectF(0f, 0f, out.width.toFloat(), out.height.toFloat())
-        val stroke = (0.85f * d).coerceAtLeast(1f)
+        val stroke = (0.9f * d).coerceAtLeast(1f)
+        val rect = RectF(stroke / 2f, stroke / 2f, out.width - stroke / 2f, out.height - stroke / 2f)
+        val maxR = minOf(out.width, out.height) * 0.22f
+        val safeR = minOf(cornerDp.coerceIn(8f, 26f) * d, maxR)
         if (cfg.frostedGlass && !cfg.solidPanels) {
-            drawFrostedOverlay(c, rect, cornerDp * d, stroke)
+            drawFrostedOverlay(c, rect, safeR, stroke)
         }
         if (cfg.edgeLight) {
-            drawEdgeLight(c, rect, cornerDp * d, cfg.accentColor, stroke)
+            drawEdgeLight(c, rect, safeR, cfg.accentColor, stroke)
         }
         return out
     }
@@ -235,7 +237,7 @@ object WidgetStyleGallery {
         val dm = context.resources.displayMetrics
         val w = (widthDp * dm.density).toInt().coerceIn(120, 640)
         val h = (heightDp * dm.density).toInt().coerceIn(80, 420)
-        val r = cornerDp * dm.density
+        val r = minOf(cornerDp.coerceIn(0, 26) * dm.density, minOf(w, h) * 0.22f)
         val stroke = (0.85f * dm.density).coerceAtLeast(1f)
 
         val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)

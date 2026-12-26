@@ -1,11 +1,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
 
     <application
-        android:label="cat_widgets V4.9.1.1"
+        android:label="cat_widgets"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_cf_face_main"
         android:allowBackup="false"
@@ -30,7 +31,7 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_cf_face_amber"
-            android:label="cat_widgets V4.9.1.1"
+            android:label="cat_widgets"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -42,7 +43,7 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_cf_face_aurora"
-            android:label="cat_widgets V4.9.1.1"
+            android:label="cat_widgets"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -54,7 +55,7 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_cf_face_autumn"
-            android:label="cat_widgets V4.9.1.1"
+            android:label="cat_widgets"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -66,7 +67,7 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_cf_face_blue"
-            android:label="cat_widgets V4.9.1.1"
+            android:label="cat_widgets"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -78,7 +79,7 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_cf_face_crimson"
-            android:label="cat_widgets V4.9.1.1"
+            android:label="cat_widgets"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -90,7 +91,7 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_cf_face_emerald"
-            android:label="cat_widgets V4.9.1.1"
+            android:label="cat_widgets"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -102,7 +103,7 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_cf_face_gaming"
-            android:label="cat_widgets V4.9.1.1"
+            android:label="cat_widgets"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -114,7 +115,7 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_cf_face_glasses"
-            android:label="cat_widgets V4.9.1.1"
+            android:label="cat_widgets"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -126,7 +127,7 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_cf_face_ice"
-            android:label="cat_widgets V4.9.1.1"
+            android:label="cat_widgets"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -138,7 +139,7 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_cf_face_lavender"
-            android:label="cat_widgets V4.9.1.1"
+            android:label="cat_widgets"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -150,7 +151,7 @@
             android:enabled="true"
             android:exported="true"
             android:icon="@mipmap/ic_cf_face_main"
-            android:label="cat_widgets V4.9.1.1"
+            android:label="cat_widgets"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -162,7 +163,7 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_cf_face_newyear"
-            android:label="cat_widgets V4.9.1.1"
+            android:label="cat_widgets"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -174,7 +175,7 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_cf_face_oled_blue"
-            android:label="cat_widgets V4.9.1.1"
+            android:label="cat_widgets"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -186,7 +187,7 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_cf_face_sakura"
-            android:label="cat_widgets V4.9.1.1"
+            android:label="cat_widgets"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -198,7 +199,7 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_cf_face_school"
-            android:label="cat_widgets V4.9.1.1"
+            android:label="cat_widgets"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -210,7 +211,7 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_cf_face_space"
-            android:label="cat_widgets V4.9.1.1"
+            android:label="cat_widgets"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -222,7 +223,7 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_cf_face_titanium"
-            android:label="cat_widgets V4.9.1.1"
+            android:label="cat_widgets"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -234,7 +235,7 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_cf_face_white"
-            android:label="cat_widgets V4.9.1.1"
+            android:label="cat_widgets"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -246,7 +247,7 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_cf_face_winter"
-            android:label="cat_widgets V4.9.1.1"
+            android:label="cat_widgets"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -258,7 +259,7 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_cf_katana_blue"
-            android:label="cat_widgets V4.9.1.1"
+            android:label="cat_widgets"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -270,7 +271,7 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_cf_katana_bw"
-            android:label="cat_widgets V4.9.1.1"
+            android:label="cat_widgets"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -282,7 +283,7 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_cf_katana_crimson"
-            android:label="cat_widgets V4.9.1.1"
+            android:label="cat_widgets"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -294,7 +295,7 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_cf_katana_emerald"
-            android:label="cat_widgets V4.9.1.1"
+            android:label="cat_widgets"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -306,7 +307,7 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_cf_katana_gold"
-            android:label="cat_widgets V4.9.1.1"
+            android:label="cat_widgets"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -318,7 +319,7 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_cf_katana_inverted"
-            android:label="cat_widgets V4.9.1.1"
+            android:label="cat_widgets"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -330,7 +331,7 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_cf_katana_orig"
-            android:label="cat_widgets V4.9.1.1"
+            android:label="cat_widgets"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -342,7 +343,7 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_cf_user_critical_error"
-            android:label="cat_widgets V4.9.1.1"
+            android:label="cat_widgets"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -354,7 +355,7 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_cf_user_green_clock"
-            android:label="cat_widgets V4.9.1.1"
+            android:label="cat_widgets"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -366,7 +367,7 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_cf_user_red_eye"
-            android:label="cat_widgets V4.9.1.1"
+            android:label="cat_widgets"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -697,6 +698,17 @@
                 <action android:name="com.classflow.classflow.WEATHER_REFRESH" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_weather_aqi_2x2_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.WidgetSpeedtest4x2"
+            android:exported="true"
+            android:label="Speedtest 4×2">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.classflow.classflow.SPEEDTEST_RUN" />
+                <action android:name="com.classflow.classflow.SPEEDTEST_AUTO_TICK" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_speedtest_4x2_info" />
         </receiver>
     </application>
 

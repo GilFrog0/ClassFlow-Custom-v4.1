@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../models/classflow_models.dart';
 import '../theme/palettes.dart';
 import '../utils/theme_helper.dart';
-import '../widgets/holo_card.dart';
 import '../widgets/mascot_badge.dart';
 
 class HubHomeScreen extends StatefulWidget {
@@ -15,7 +14,6 @@ class HubHomeScreen extends StatefulWidget {
     required this.onOpenMods,
     required this.onOpenThemes,
     required this.onOpenSettings,
-    required this.onOpenQrStudio,
     required this.onOpenFluidEasterEgg,
     required this.onEditTitle,
   });
@@ -27,7 +25,6 @@ class HubHomeScreen extends StatefulWidget {
   final VoidCallback onOpenMods;
   final VoidCallback onOpenThemes;
   final VoidCallback onOpenSettings;
-  final VoidCallback onOpenQrStudio;
   final VoidCallback onOpenFluidEasterEgg;
   final VoidCallback onEditTitle;
 
@@ -38,7 +35,6 @@ class HubHomeScreen extends StatefulWidget {
 class _HubHomeScreenState extends State<HubHomeScreen> {
   int _secretTaps = 0;
   DateTime _lastTap = DateTime.fromMillisecondsSinceEpoch(0);
-  bool _secretUnlocked = false;
 
   void _handleMascotTap() {
     final now = DateTime.now();
@@ -49,14 +45,7 @@ class _HubHomeScreenState extends State<HubHomeScreen> {
     _secretTaps++;
     if (_secretTaps >= 7) {
       _secretTaps = 0;
-      setState(() => _secretUnlocked = true);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Пасхалка открыта! Режим 7 кликов активирован · CRT / GameBoy / Монохром'),
-          duration: Duration(seconds: 3),
-        ),
-      );
-      _showSecretPaletteSheet();
+      _showSecretSheet();
       return;
     }
     if (_secretTaps == 1) {
@@ -64,7 +53,7 @@ class _HubHomeScreenState extends State<HubHomeScreen> {
     }
   }
 
-  void _showSecretPaletteSheet() {
+  void _showSecretSheet() {
     final p = activePalette(widget.settings,
         platformBrightness: MediaQuery.platformBrightnessOf(context));
     showModalBottomSheet<void>(
@@ -79,44 +68,44 @@ class _HubHomeScreenState extends State<HubHomeScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              HoloCard(
-                accent: const Color(0xFF22C55E),
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(18),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF0A0F0D),
-                    borderRadius: BorderRadius.circular(22),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF0A0F0D),
+                  borderRadius: BorderRadius.circular(22),
+                  border: Border.all(
+                    color: const Color(0xFF22C55E).withValues(alpha: 0.45),
                   ),
-                  child: const Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'SECRET · 7 CLICKS UNLOCKED',
-                        style: TextStyle(
-                          fontFamily: 'ClassFlowMono',
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF4ADE80),
-                          letterSpacing: 1.2,
-                        ),
+                ),
+                child: const Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'SECRET · 7 CLICKS UNLOCKED',
+                      style: TextStyle(
+                        fontFamily: 'ClassFlowMono',
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF4ADE80),
+                        letterSpacing: 1.2,
                       ),
-                      SizedBox(height: 8),
-                      Text(
-                        'ClassFlow Custom v4.9',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
-                        ),
+                    ),
+                    SizedBox(height: 8),
+                    Text(
+                      'cat_widgets',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
                       ),
-                      SizedBox(height: 4),
-                      Text(
-                        'Наклоняй карточку пальцем — это твоя 3D Голо-карта.\nА если зажать «Темы» на главной — откроется интерактивная жидкость.',
-                        style: TextStyle(color: Color(0xFF94A3B8), fontSize: 12.5, height: 1.4),
-                      ),
-                    ],
-                  ),
+                    ),
+                    SizedBox(height: 4),
+                    Text(
+                      'Зажми плитку «ТЕМЫ» на главной — откроется интерактивная жидкость.',
+                      style: TextStyle(color: Color(0xFF94A3B8), fontSize: 12.5, height: 1.4),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: 14),
@@ -130,90 +119,6 @@ class _HubHomeScreenState extends State<HubHomeScreen> {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  void _showHoloCardModal() {
-    final p = activePalette(widget.settings,
-        platformBrightness: MediaQuery.platformBrightnessOf(context));
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => Dialog(
-        backgroundColor: Colors.transparent,
-        insetPadding: const EdgeInsets.symmetric(horizontal: 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            HoloCard(
-              borderRadius: 28,
-              accent: p.accent,
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(24),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [Color(0xFF141826), Color(0xFF0B0E17)],
-                  ),
-                  borderRadius: BorderRadius.circular(28),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        MascotBadge(palette: p, size: 46),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'CLASSFLOW CUSTOM',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 1.0,
-                                ),
-                              ),
-                              Text(
-                                'v4.9 · Голо-карта · 25 фонов',
-                                style: TextStyle(color: p.muted, fontSize: 12),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 22),
-                    const Text(
-                      'Поводи пальцем по карточке — 3D-наклон и блик жидкого стекла без живого блюра.',
-                      style: TextStyle(color: Color(0xFFCBD5E1), fontSize: 13, height: 1.4),
-                    ),
-                    const SizedBox(height: 18),
-                    Row(
-                      children: [
-                        _MiniTag(label: _secretUnlocked ? '7-TAP ★' : 'LIQUID GLASS', accent: p.accent),
-                        const SizedBox(width: 8),
-                        const _MiniTag(label: '13 ИГР', accent: Color(0xFF10B981)),
-                        const SizedBox(width: 8),
-                        const _MiniTag(label: '29 ИКОНОК', accent: Color(0xFFEC4899)),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Закрыть', style: TextStyle(color: Colors.white70)),
-            ),
-          ],
         ),
       ),
     );
@@ -266,18 +171,6 @@ class _HubHomeScreenState extends State<HubHomeScreen> {
         accent: const Color(0xFF94A3B8),
         onTap: widget.onOpenSettings,
       ),
-      _HubTile(
-        label: 'QR-СТУДИЯ',
-        icon: Icons.qr_code_2_rounded,
-        accent: const Color(0xFF06B6D4),
-        onTap: widget.onOpenQrStudio,
-      ),
-      _HubTile(
-        label: 'ГОЛО-КАРТА',
-        icon: Icons.style_rounded,
-        accent: const Color(0xFFA855F7),
-        onTap: _showHoloCardModal,
-      ),
     ];
 
     return SafeArea(
@@ -300,7 +193,7 @@ class _HubHomeScreenState extends State<HubHomeScreen> {
                   ),
                   GestureDetector(
                     onTap: widget.onEditTitle,
-                    onLongPress: _showSecretPaletteSheet,
+                    onLongPress: _showSecretSheet,
                     child: Text(
                       title,
                       maxLines: 1,
@@ -339,33 +232,6 @@ class _HubHomeScreenState extends State<HubHomeScreen> {
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _MiniTag extends StatelessWidget {
-  const _MiniTag({required this.label, required this.accent});
-  final String label;
-  final Color accent;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-      decoration: BoxDecoration(
-        color: accent.withValues(alpha: 0.16),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: accent.withValues(alpha: 0.45), width: 0.9),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          color: accent,
-          fontSize: 10.5,
-          fontWeight: FontWeight.w800,
-          letterSpacing: 0.5,
         ),
       ),
     );

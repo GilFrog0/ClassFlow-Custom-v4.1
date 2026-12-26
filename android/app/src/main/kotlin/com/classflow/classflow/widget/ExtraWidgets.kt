@@ -10,6 +10,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.Color
 import android.os.BatteryManager
+import android.util.TypedValue
 import android.widget.RemoteViews
 import com.classflow.classflow.MainActivity
 import com.classflow.classflow.R
@@ -33,6 +34,7 @@ object ExtraWidgetPrefs {
         val customPhotoPath: String = "",
         val edgeLight: Boolean = false,
         val solidPanels: Boolean = false,
+        val textScalePercent: Int = 100,
         val isCustomOverride: Boolean = false
     )
 
@@ -50,6 +52,7 @@ object ExtraWidgetPrefs {
             customPhotoPath = p.getString("customPhotoPath", "") ?: "",
             edgeLight = p.getBoolean("edgeLight", false),
             solidPanels = p.getBoolean("solidPanels", false),
+            textScalePercent = p.getInt("textScalePercent", 100).coerceIn(75, 140),
             isCustomOverride = false
         )
     }
@@ -72,6 +75,7 @@ object ExtraWidgetPrefs {
             customPhotoPath = p.getString(pre + "customPhotoPath", base.customPhotoPath) ?: base.customPhotoPath,
             edgeLight = p.getBoolean(pre + "edgeLight", base.edgeLight),
             solidPanels = p.getBoolean(pre + "solidPanels", base.solidPanels),
+            textScalePercent = p.getInt(pre + "textScalePercent", base.textScalePercent).coerceIn(75, 140),
             isCustomOverride = true
         )
     }
@@ -90,7 +94,8 @@ object ExtraWidgetPrefs {
         frostedGlass: Boolean? = null,
         customPhotoPath: String? = null,
         edgeLight: Boolean? = null,
-        solidPanels: Boolean? = null
+        solidPanels: Boolean? = null,
+        textScalePercent: Int? = null
     ) {
         val pre = OVERRIDE_PREFIX + widgetKey + "_"
         val ed = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
@@ -106,6 +111,7 @@ object ExtraWidgetPrefs {
         if (customPhotoPath != null) ed.putString(pre + "customPhotoPath", customPhotoPath)
         if (edgeLight != null) ed.putBoolean(pre + "edgeLight", edgeLight)
         if (solidPanels != null) ed.putBoolean(pre + "solidPanels", solidPanels)
+        if (textScalePercent != null) ed.putInt(pre + "textScalePercent", textScalePercent.coerceIn(75, 140))
         ed.apply()
     }
 
@@ -128,7 +134,8 @@ object ExtraWidgetPrefs {
         frostedGlass: Boolean = false,
         customPhotoPath: String = "",
         edgeLight: Boolean = false,
-        solidPanels: Boolean = false
+        solidPanels: Boolean = false,
+        textScalePercent: Int = 100
     ) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putInt("bgColor", bgColor)
@@ -142,6 +149,7 @@ object ExtraWidgetPrefs {
             .putString("customPhotoPath", customPhotoPath)
             .putBoolean("edgeLight", edgeLight)
             .putBoolean("solidPanels", solidPanels)
+            .putInt("textScalePercent", textScalePercent.coerceIn(75, 140))
             .apply()
     }
 
@@ -248,10 +256,13 @@ class WidgetTemp2x2 : AppWidgetProvider() {
             val pi = DeviceStatsReader.openAppPending(context)
             for (id in ids) {
                 val rv = RemoteViews(context.packageName, R.layout.widget_temp_2x2)
+                val sc = (cfg.textScalePercent / 100f).coerceIn(0.75f, 1.4f)
                 rv.setTextViewText(R.id.wt_bat_temp, batStr)
                 rv.setTextColor(R.id.wt_bat_temp, cfg.textColor)
+                rv.setTextViewTextSize(R.id.wt_bat_temp, TypedValue.COMPLEX_UNIT_SP, 22f * sc)
                 rv.setTextViewText(R.id.wt_cpu_temp, cpuStr)
                 rv.setTextColor(R.id.wt_cpu_temp, cfg.accentColor)
+                rv.setTextViewTextSize(R.id.wt_cpu_temp, TypedValue.COMPLEX_UNIT_SP, 22f * sc)
                 rv.setProgressBar(R.id.wt_bar, 60, barVal, false)
                 ExtraWidgetPrefs.applyBg(context, rv, cfg, 160f, 160f)
                 rv.setOnClickPendingIntent(R.id.wt_root, pi)
@@ -278,14 +289,18 @@ class WidgetSystem4x2 : AppWidgetProvider() {
             val pi = DeviceStatsReader.openAppPending(context)
             for (id in ids) {
                 val rv = RemoteViews(context.packageName, R.layout.widget_system_4x2)
+                val sc = (cfg.textScalePercent / 100f).coerceIn(0.75f, 1.4f)
                 rv.setTextViewText(R.id.ws_bat_val, "${s.batteryPct}% · $batTempStr")
                 rv.setTextColor(R.id.ws_bat_val, cfg.textColor)
+                rv.setTextViewTextSize(R.id.ws_bat_val, TypedValue.COMPLEX_UNIT_SP, 12f * sc)
                 rv.setProgressBar(R.id.ws_bat_bar, 100, s.batteryPct.coerceIn(0, 100), false)
                 rv.setTextViewText(R.id.ws_cpu_val, cpuStr)
                 rv.setTextColor(R.id.ws_cpu_val, cfg.accentColor)
+                rv.setTextViewTextSize(R.id.ws_cpu_val, TypedValue.COMPLEX_UNIT_SP, 12f * sc)
                 rv.setProgressBar(R.id.ws_cpu_bar, 100, cpuBar, false)
                 rv.setTextViewText(R.id.ws_ram_val, ramStr)
                 rv.setTextColor(R.id.ws_ram_val, cfg.textColor)
+                rv.setTextViewTextSize(R.id.ws_ram_val, TypedValue.COMPLEX_UNIT_SP, 12f * sc)
                 rv.setProgressBar(R.id.ws_ram_bar, 100, ramPct, false)
                 ExtraWidgetPrefs.applyBg(context, rv, cfg, 320f, 160f)
                 rv.setOnClickPendingIntent(R.id.ws_root, pi)
@@ -384,5 +399,6 @@ object ExtraWidgetsUpdater {
         if (calIds.isNotEmpty()) WidgetCalendar2x2.update(context, mgr, calIds)
         val mascotIds = mgr.getAppWidgetIds(ComponentName(context, WidgetMascot2x2::class.java))
         if (mascotIds.isNotEmpty()) WidgetMascot2x2.update(context, mgr, mascotIds)
+        WidgetSpeedtest4x2.updateAll(context)
     }
 }

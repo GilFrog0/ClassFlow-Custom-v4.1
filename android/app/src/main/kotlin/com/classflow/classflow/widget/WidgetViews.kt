@@ -309,20 +309,27 @@ object WidgetViews {
             countdown(v, R.id.w_chrono, state.secondsLeft)
         } else {
             v.setViewVisibility(R.id.w_chrono, View.GONE)
-            v.setViewVisibility(R.id.w_idle, View.VISIBLE)
-            text(v, R.id.w_idle, if (state.phase == WidgetPhase.DONE) "✓" else "—", family)
+            if (size == 2 && state.phase == WidgetPhase.NO_LESSONS) {
+                v.setViewVisibility(R.id.w_idle, View.GONE)
+            } else {
+                v.setViewVisibility(R.id.w_idle, View.VISIBLE)
+                text(v, R.id.w_idle, if (state.phase == WidgetPhase.DONE) "✓" else "—", family)
+            }
         }
 
         val subText = subLineText(state, lang)
         val nextText = nextLineText(state, lang)
 
         if (size == 1 || size == 2) {
-            text(v, R.id.w_sub, subText, family)
+            val hideDupSub = (size == 2 && state.phase == WidgetPhase.NO_LESSONS)
+            v.setViewVisibility(R.id.w_sub, if (hideDupSub || subText.isBlank()) View.GONE else View.VISIBLE)
+            if (!hideDupSub) text(v, R.id.w_sub, subText, family)
+            val showBar = active || state.progress > 0.001f
             val progress = (state.progress * 1000f).toInt()
             v.setProgressBar(R.id.w_progress, 1000, progress, false)
             v.setProgressBar(R.id.w_progress_dark, 1000, progress, false)
-            v.setViewVisibility(R.id.w_progress, if (look.darkContent) View.GONE else View.VISIBLE)
-            v.setViewVisibility(R.id.w_progress_dark, if (look.darkContent) View.VISIBLE else View.GONE)
+            v.setViewVisibility(R.id.w_progress, if (showBar && !look.darkContent) View.VISIBLE else View.GONE)
+            v.setViewVisibility(R.id.w_progress_dark, if (showBar && look.darkContent) View.VISIBLE else View.GONE)
         }
 
         if (size == 1) {
@@ -366,7 +373,12 @@ object WidgetViews {
                 text(v, R.id.w_next_title, tr(lang, "Уроков нет", "No classes", "Сабақ жоқ", "Уроків немає"), family)
                 text(v, R.id.w_next_when, tr(lang, "В ближайшие дни", "Next few days", "Жақын күндері", "Найближчими днями"), family)
             }
-            text(v, R.id.w_list, todayList(state.todayLessons, lang), family)
+            if (state.todayLessons.isEmpty()) {
+                v.setViewVisibility(R.id.w_list, View.GONE)
+            } else {
+                v.setViewVisibility(R.id.w_list, View.VISIBLE)
+                text(v, R.id.w_list, todayList(state.todayLessons, lang), family)
+            }
         }
 
         v.setOnClickPendingIntent(R.id.w_root, openApp(context))

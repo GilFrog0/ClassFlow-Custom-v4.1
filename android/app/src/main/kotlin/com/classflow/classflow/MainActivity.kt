@@ -56,6 +56,8 @@ import com.classflow.classflow.widget.WidgetAiPill4x1
 import com.classflow.classflow.widget.WidgetDice2x2
 import com.classflow.classflow.widget.WidgetSleepTimer2x1
 import com.classflow.classflow.widget.WidgetWeatherAqi2x2
+import com.classflow.classflow.widget.WidgetSpeedtest4x2
+import com.classflow.classflow.widget.SpeedtestPrefs
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -149,6 +151,7 @@ class MainActivity : FlutterActivity() {
                             "media2x2" -> WidgetMedia2x2::class.java
                             "temp2x2" -> WidgetTemp2x2::class.java
                             "system4x2" -> WidgetSystem4x2::class.java
+                            "speedtest4x2" -> WidgetSpeedtest4x2::class.java
                             "clock2x2" -> WidgetClock2x2::class.java
                             "calendar2x2" -> WidgetCalendar2x2::class.java
                             "mascot2x2" -> WidgetMascot2x2::class.java
@@ -255,6 +258,31 @@ class MainActivity : FlutterActivity() {
                         startActivity(intent)
                         result.success(true)
                     }
+                                        "getSpeedtestPrefs" -> {
+                        val st = SpeedtestPrefs.load(this)
+                        result.success(mapOf(
+                            "intervalMinutes" to st.intervalMinutes,
+                            "downloadMbps" to st.downloadMbps,
+                            "uploadMbps" to st.uploadMbps,
+                            "pingMs" to st.pingMs,
+                            "dlPingMs" to st.dlPingMs,
+                            "ulPingMs" to st.ulPingMs,
+                            "jitterMs" to st.jitterMs,
+                            "lastTime" to st.lastTime,
+                            "running" to st.running,
+                            "error" to st.error
+                        ))
+                    }
+                    "saveSpeedtestPrefs" -> {
+                        val mins = (call.argument<Number>("intervalMinutes")?.toInt()) ?: 0
+                        SpeedtestPrefs.saveInterval(this, mins)
+                        WidgetSpeedtest4x2.updateAll(this)
+                        result.success(null)
+                    }
+                    "runSpeedtestNow" -> {
+                        WidgetSpeedtest4x2.runTestAsync(applicationContext)
+                        result.success(null)
+                    }
                     "getExtraWidgetPrefs" -> {
                         val cfg = ExtraWidgetPrefs.load(this)
                         result.success(mapOf(
@@ -268,7 +296,8 @@ class MainActivity : FlutterActivity() {
                             "frostedGlass" to cfg.frostedGlass,
                             "customPhotoPath" to cfg.customPhotoPath,
                             "edgeLight" to cfg.edgeLight,
-                            "solidPanels" to cfg.solidPanels
+                            "solidPanels" to cfg.solidPanels,
+                            "textScalePercent" to cfg.textScalePercent
                         ))
                     }
                     "saveExtraWidgetPrefs" -> {
@@ -283,7 +312,8 @@ class MainActivity : FlutterActivity() {
                         val customPhotoPath = call.argument<String>("customPhotoPath") ?: ""
                         val edgeLight = call.argument<Boolean>("edgeLight") ?: false
                         val solidPanels = call.argument<Boolean>("solidPanels") ?: false
-                        ExtraWidgetPrefs.save(this, bg, alpha, corner, accent, text, bgStyle, borderAlpha, frostedGlass, customPhotoPath, edgeLight, solidPanels)
+                        val textScalePercent = (call.argument<Number>("textScalePercent")?.toInt()) ?: 100
+                        ExtraWidgetPrefs.save(this, bg, alpha, corner, accent, text, bgStyle, borderAlpha, frostedGlass, customPhotoPath, edgeLight, solidPanels, textScalePercent)
                         ExtraWidgetsUpdater.updateAll(this)
                         UtilityWidgetsUpdater.updateAll(this)
                         SplitFolderUpdater.updateAll(this)
@@ -325,8 +355,9 @@ class MainActivity : FlutterActivity() {
                         val customPhotoPath = call.argument<String>("customPhotoPath")
                         val edgeLight = call.argument<Boolean>("edgeLight")
                         val solidPanels = call.argument<Boolean>("solidPanels")
+                        val textScalePercent = call.argument<Number>("textScalePercent")?.toInt()
                         if (enabled) {
-                            ExtraWidgetPrefs.saveFor(this, key, true, alpha, borderAlpha, corner, accent, bgColor, textColor, bgStyle, frosted, customPhotoPath, edgeLight, solidPanels)
+                            ExtraWidgetPrefs.saveFor(this, key, true, alpha, borderAlpha, corner, accent, bgColor, textColor, bgStyle, frosted, customPhotoPath, edgeLight, solidPanels, textScalePercent)
                         } else {
                             ExtraWidgetPrefs.clearFor(this, key)
                         }
