@@ -4,6 +4,8 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
 
     <application
         android:label="cat_widgets"
@@ -656,6 +658,11 @@
             android:label="Кольца батареи 4×1">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.bluetooth.device.action.BATTERY_LEVEL_CHANGED" />
+                <action android:name="android.bluetooth.device.action.ACL_CONNECTED" />
+                <action android:name="android.bluetooth.device.action.ACL_DISCONNECTED" />
+                <action android:name="android.intent.action.ACTION_POWER_CONNECTED" />
+                <action android:name="android.intent.action.ACTION_POWER_DISCONNECTED" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_battery_rings_4x1_info" />
         </receiver>
@@ -709,6 +716,65 @@
                 <action android:name="com.classflow.classflow.SPEEDTEST_AUTO_TICK" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_speedtest_4x2_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.WidgetSpeedtest2x2"
+            android:exported="true"
+            android:label="Speedtest 2×2">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.classflow.classflow.SPEEDTEST_RUN" />
+                <action android:name="com.classflow.classflow.SPEEDTEST_AUTO_TICK" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_speedtest_2x2_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.WidgetSpeedtest4x1"
+            android:exported="true"
+            android:label="Speedtest 4×1">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.classflow.classflow.SPEEDTEST_RUN" />
+                <action android:name="com.classflow.classflow.SPEEDTEST_AUTO_TICK" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_speedtest_4x1_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.WidgetStack4x2"
+            android:exported="true"
+            android:label="Стек 4×2">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.classflow.classflow.STACK_NEXT" />
+                <action android:name="com.classflow.classflow.STACK_PREV" />
+                <action android:name="com.classflow.classflow.STACK_JUMP" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_stack_4x2_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.WidgetStack4x1"
+            android:exported="true"
+            android:label="Стек 4×1">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.classflow.classflow.STACK_NEXT" />
+                <action android:name="com.classflow.classflow.STACK_PREV" />
+                <action android:name="com.classflow.classflow.STACK_JUMP" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_stack_4x1_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.WidgetStack2x2"
+            android:exported="true"
+            android:label="Стек 2×2">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.classflow.classflow.STACK_NEXT" />
+                <action android:name="com.classflow.classflow.STACK_PREV" />
+                <action android:name="com.classflow.classflow.STACK_JUMP" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_stack_2x2_info" />
         </receiver>
     </application>
 

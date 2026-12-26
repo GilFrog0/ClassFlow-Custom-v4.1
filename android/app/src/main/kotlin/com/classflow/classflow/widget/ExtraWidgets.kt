@@ -400,5 +400,6 @@ object ExtraWidgetsUpdater {
         val mascotIds = mgr.getAppWidgetIds(ComponentName(context, WidgetMascot2x2::class.java))
         if (mascotIds.isNotEmpty()) WidgetMascot2x2.update(context, mgr, mascotIds)
         WidgetSpeedtest4x2.updateAll(context)
+        StackWidgetEngine.updateAll(context)
     }
 }

@@ -70,7 +70,7 @@ NavBarStyle? _parseNavStyle(dynamic value) {
 }
 
 
-const String kClassFlowModAiPrompt = '''Ты — генератор JSON-модов для Android-приложения ClassFlow Custom v2.7.8 (v4.7.8).
+const String kClassFlowModAiPrompt = '''Ты — генератор JSON-модов для Android-приложения cat_widgets (v5.1).
 Выдай ТОЛЬКО валидный JSON-объект (без markdown-комментариев и пояснений) — либо один объект, либо массив объектов.
 
 Обязательные поля каждого мода:
@@ -92,7 +92,8 @@ const String kClassFlowModAiPrompt = '''Ты — генератор JSON-мод�
      "subTextColor": "#BFFFFFFF",
      "bgStyle": "none"
    }
-2) Экстра- и новые виджеты (Температура, Система, Часы, Календарь, Погода, Прогресс, Солнце, Батарея, Кубик, Таймер сна, ИИ-чат, Мульти-папки):
+   (showCornerBadge: true/false — показывать ли звёздочку Яндекс Музыки в углу)
+2) Единый движок виджетов (Школа 2×2/4×2/4×4/Lock, Температура 2×2, Система 4×2, Speedtest 4×2/2×2/4×1, Стек 4×2/4×1/2×2, Часы, Календарь, Погода, Прогресс, Солнце, Батарея 4×1, Кубик, Таймер сна, ИИ-чат, Мульти-папки):
    "targetWidget": "extra",
    "extraStyle": {
      "bgColor": "#202126",
@@ -102,8 +103,12 @@ const String kClassFlowModAiPrompt = '''Ты — генератор JSON-мод�
      "accentColor": "#3B82F6",
      "textColor": "#FFFFFF",
      "bgStyle": "none",
-     "frostedGlass": true
+     "frostedGlass": true,
+     "edgeLight": false,
+     "solidPanels": false,
+     "textScalePercent": 100
    }
+   (cornerDp рекомендуемый диапазон: 0–26; textScalePercent: 75–140)
 3) Нижний хотбар:
    "hotbar": {
      "style": "liquidGlass",
@@ -113,8 +118,8 @@ const String kClassFlowModAiPrompt = '''Ты — генератор JSON-мод�
      "showLabels": true
    }
 
-Доступные значения bgStyle (15 встроенных фонов или "none"):
-none, neon_cyber, liquid_glass, aurora, sakura_night, sunset, cosmic_nebula, winter_frost, emerald_glow, crimson_energy, obsidian_gold, lavender_mist, ocean_depth, carbon_stealth, amber_glow, mono_silver
+Доступные значения bgStyle (25 встроенных фонов или "none"):
+none, neon_cyber, liquid_glass, aurora, sakura_night, sunset, cosmic_nebula, winter_frost, emerald_glow, crimson_energy, obsidian_gold, lavender_mist, ocean_depth, carbon_stealth, amber_glow, mono_silver, indigo_silk, midnight_pine, rain_bokeh, glacial_glass, solar_eclipse, volcanic_basalt, burgundy_waves, arctic_ocean, biolum_mist, copper_dunes
 
 Доступные значения hotbar.style:
 capsule, soft, square, glass, liquidGlass
@@ -287,6 +292,11 @@ class _ModsScreenState extends State<ModsScreen> {
           'textColor': _parseHexColor(e['textColor']) ?? 0xFFFFFFFF,
           'bgStyle': (e['bgStyle'] as String?) ?? 'none',
           'frostedGlass': (e['frostedGlass'] as bool?) ?? false,
+          'customPhotoPath': (e['customPhotoPath'] as String?) ?? '',
+          'edgeLight': (e['edgeLight'] as bool?) ?? false,
+          'solidPanels': (e['solidPanels'] as bool?) ?? false,
+          'textScalePercent': ((e['textScalePercent'] as num?)?.toInt() ?? 100)
+              .clamp(75, 140),
         });
         applied.add('экстра-виджеты');
       }

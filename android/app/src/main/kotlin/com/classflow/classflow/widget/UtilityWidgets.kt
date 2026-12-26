@@ -6,7 +6,9 @@ import android.appwidget.AppWidgetProvider
 import android.bluetooth.BluetoothManager
 import android.content.ComponentName
 import android.content.Context
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.IntentFilter
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -216,7 +218,35 @@ class WidgetSunMoon2x2 : AppWidgetProvider() {
 /** 3. Кольца батареи 4×1 (телефон + Bluetooth с честным '—' если недоступно). */
 class WidgetBatteryRings4x1 : AppWidgetProvider() {
     override fun onUpdate(context: Context, mgr: AppWidgetManager, ids: IntArray) = update(context, mgr, ids)
+
+    override fun onReceive(context: Context, intent: Intent) {
+        super.onReceive(context, intent)
+        when (intent.action) {
+            "android.bluetooth.device.action.BATTERY_LEVEL_CHANGED",
+            "android.bluetooth.device.action.ACL_CONNECTED",
+            "android.bluetooth.device.action.ACL_DISCONNECTED",
+            Intent.ACTION_POWER_CONNECTED,
+            Intent.ACTION_POWER_DISCONNECTED -> updateAll(context)
+        }
+    }
+
     companion object {
+        fun updateAll(context: Context) {
+            try {
+                val mgr = AppWidgetManager.getInstance(context)
+                val ids = mgr.getAppWidgetIds(ComponentName(context, WidgetBatteryRings4x1::class.java))
+                if (ids.isNotEmpty()) update(context, mgr, ids)
+            } catch (_: Throwable) {}
+        }
+
+        fun hasBtPermission(context: Context): Boolean {
+            return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
+            } else {
+                true
+            }
+        }
+
         fun update(context: Context, mgr: AppWidgetManager, ids: IntArray) {
             val cfg = ExtraWidgetPrefs.loadFor(context, "battery")
             val bm = context.applicationContext.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
@@ -237,46 +267,79 @@ class WidgetBatteryRings4x1 : AppWidgetProvider() {
             }
         }
 
-        private fun readBestEffortBtBattery(context: Context): Int? {
+        /**
+         * Reads Bluetooth battery level safely.
+         * Prefers actually connected devices (via reflection isConnected()) over
+         * disconnected bonded devices so stale/absent values do not shadow real headsets.
+         */
+        fun readBestEffortBtBattery(context: Context): Int? {
+            if (!hasBtPermission(context)) return null
             return try {
                 val bm = context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager ?: return null
                 val adapter = bm.adapter ?: return null
                 if (!adapter.isEnabled) return null
                 @Suppress("MissingPermission")
                 val bonded = adapter.bondedDevices ?: return null
+                var fallbackBattery: Int? = null
                 for (d in bonded) {
-                    val m = d.javaClass.getMethod("getBatteryLevel")
-                    val v = m.invoke(d) as? Int ?: -1
-                    if (v in 0..100) return v
+                    val connected = try {
+                        d.javaClass.getMethod("isConnected").invoke(d) as? Boolean ?: false
+                    } catch (_: Throwable) {
+                        false
+                    }
+                    val v = try {
+                        d.javaClass.getMethod("getBatteryLevel").invoke(d) as? Int ?: -1
+                    } catch (_: Throwable) {
+                        -1
+                    }
+                    if (v in 0..100) {
+                        if (connected) return v
+                        if (fallbackBattery == null) fallbackBattery = v
+                    }
                 }
-                null
+                fallbackBattery
             } catch (_: Throwable) {
                 null
             }
         }
 
+        /**
+         * Renders phone + Bluetooth battery rings inside a 640x160 ARGB_8888 canvas.
+         * Geometry keeps safe left/right margins (cx=108 / cx=404, r=46) so the
+         * "Bluetooth" label never clips against the rounded right edge on HyperOS 4.
+         */
         private fun renderRings(phonePct: Int, charging: Boolean, btPct: Int?, accent: Int, textCol: Int): Bitmap {
             val w = 640
             val h = 160
             val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
             val c = Canvas(bmp)
-            drawRing(c, 160f, 80f, 52f, phonePct, if (charging) "Телефон ⚡" else "Телефон", accent, textCol)
-            drawRing(c, 480f, 80f, 52f, btPct ?: -1, "Bluetooth", Color.parseColor("#10B981"), textCol)
+            drawRing(c, 108f, 80f, 46f, phonePct, if (charging) "Телефон ⚡" else "Телефон", accent, textCol, 300f)
+            drawRing(c, 396f, 80f, 46f, btPct ?: -1, "Bluetooth", Color.parseColor("#10B981"), textCol, 616f)
             return bmp
         }
 
-        private fun drawRing(c: Canvas, cx: Float, cy: Float, r: Float, pct: Int, label: String, color: Int, textCol: Int) {
+        private fun drawRing(
+            c: Canvas,
+            cx: Float,
+            cy: Float,
+            r: Float,
+            pct: Int,
+            label: String,
+            color: Int,
+            textCol: Int,
+            maxRightX: Float
+        ) {
             val oval = RectF(cx - r, cy - r, cx + r, cy + r)
             val track = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 style = Paint.Style.STROKE
-                strokeWidth = 12f
+                strokeWidth = 11f
                 this.color = Color.argb(60, 255, 255, 255)
             }
             c.drawArc(oval, 0f, 360f, false, track)
             if (pct >= 0) {
                 val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                     style = Paint.Style.STROKE
-                    strokeWidth = 12f
+                    strokeWidth = 11f
                     strokeCap = Paint.Cap.ROUND
                     this.color = color
                 }
@@ -284,18 +347,23 @@ class WidgetBatteryRings4x1 : AppWidgetProvider() {
             }
             val valPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 this.color = textCol
-                textSize = 26f
+                textSize = 24f
                 textAlign = Paint.Align.CENTER
                 isFakeBoldText = true
             }
-            c.drawText(if (pct >= 0) "$pct%" else "—", cx, cy + 9f, valPaint)
+            c.drawText(if (pct >= 0) "$pct%" else "—", cx, cy + 8f, valPaint)
 
+            val labelX = cx + r + 16f
+            val maxW = (maxRightX - labelX).coerceAtLeast(40f)
             val lblPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                this.color = Color.argb(190, Color.red(textCol), Color.green(textCol), Color.blue(textCol))
-                textSize = 22f
+                this.color = Color.argb(200, Color.red(textCol), Color.green(textCol), Color.blue(textCol))
+                textSize = 21f
                 textAlign = Paint.Align.LEFT
             }
-            c.drawText(label, cx + r + 20f, cy + 8f, lblPaint)
+            while (lblPaint.measureText(label) > maxW && lblPaint.textSize > 14f) {
+                lblPaint.textSize -= 1f
+            }
+            c.drawText(label, labelX, cy + 7f, lblPaint)
         }
     }
 }

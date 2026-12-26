@@ -429,6 +429,35 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
   bool _extraSolidPanels = false;
   int _extraTextScale = 100;
   int _speedtestInterval = 0;
+  bool _btPermGranted = false;
+
+  // Music widget quick-toggle prefs (mirrors Kotlin MusicWidgetPrefs)
+  int _musicBgColor = 0x3814161D;
+  int _musicBorderColor = 0x38FFFFFF;
+  int _musicCornerDp = 26;
+  bool _musicShowArtist = true;
+  bool _musicShowBadge = true;
+  int _musicTextColor = 0xFFFFFFFF;
+  int _musicSubTextColor = 0xBFFFFFFF;
+  String _musicBgStyle = 'none';
+
+  // Extensible Stack Widget prefs (mirrors Kotlin StackWidgetPrefs)
+  List<String> _stackCards = ['clock', 'speedtest', 'battery', 'temp', 'school'];
+  List<Map<String, String>> _stackAvailable = [
+    {'id': 'clock', 'title': 'Часы', 'subtitle': 'Время и дата'},
+    {'id': 'speedtest', 'title': 'Speedtest', 'subtitle': 'DL / UL / Ping'},
+    {'id': 'battery', 'title': 'Батарея', 'subtitle': 'Телефон и Bluetooth'},
+    {'id': 'temp', 'title': 'Температура', 'subtitle': 'Батарея и CPU'},
+    {'id': 'system', 'title': 'Система', 'subtitle': 'ОЗУ и батарея'},
+    {'id': 'school', 'title': 'Школа', 'subtitle': 'Текущий или следующий урок'},
+    {'id': 'calendar', 'title': 'Календарь', 'subtitle': 'Сегодняшняя дата'},
+    {'id': 'progress', 'title': 'Прогресс', 'subtitle': 'День и год в %'},
+    {'id': 'music', 'title': 'Музыка', 'subtitle': 'Текущий трек'},
+  ];
+  String _stackSwitchMode = 'arrows';
+  bool _stackHideControls = false;
+  bool _stackLooping = true;
+  String _stackTransition = 'slide_fade';
 
   // Dedicated per-widget customization prefs
   String _weatherCity = 'Бишкек';
@@ -485,6 +514,42 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
       if (stp != null && mounted) {
         _speedtestInterval = (stp['intervalMinutes'] as num?)?.toInt() ?? _speedtestInterval;
       }
+      final btOk = await _channel.invokeMethod<bool>('hasBluetoothPermission');
+      if (btOk != null && mounted) _btPermGranted = btOk;
+      final mp = await _channel.invokeMethod<Map<dynamic, dynamic>>('getMusicWidgetPrefs');
+      if (mp != null && mounted) {
+        _musicBgColor = (mp['bgColor'] as num?)?.toInt() ?? _musicBgColor;
+        _musicBorderColor = (mp['borderColor'] as num?)?.toInt() ?? _musicBorderColor;
+        _musicCornerDp = (mp['cornerDp'] as num?)?.toInt() ?? _musicCornerDp;
+        _musicShowArtist = (mp['showArtist'] as bool?) ?? _musicShowArtist;
+        _musicShowBadge = (mp['showCornerBadge'] as bool?) ?? _musicShowBadge;
+        _musicTextColor = (mp['textColor'] as num?)?.toInt() ?? _musicTextColor;
+        _musicSubTextColor = (mp['subTextColor'] as num?)?.toInt() ?? _musicSubTextColor;
+        _musicBgStyle = (mp['bgStyle'] as String?) ?? _musicBgStyle;
+      }
+      final sk = await _channel.invokeMethod<Map<dynamic, dynamic>>('getStackWidgetPrefs');
+      if (sk != null && mounted) {
+        final rawCards = sk['cards'] as List<dynamic>?;
+        if (rawCards != null && rawCards.isNotEmpty) {
+          _stackCards = rawCards.map((e) => e.toString()).toList();
+        }
+        _stackSwitchMode = (sk['switchMode'] as String?) ?? _stackSwitchMode;
+        _stackHideControls = (sk['hideControls'] as bool?) ?? _stackHideControls;
+        _stackLooping = (sk['looping'] as bool?) ?? _stackLooping;
+        _stackTransition = (sk['transition'] as String?) ?? _stackTransition;
+        final avail = sk['availableCards'] as List<dynamic>?;
+        if (avail != null && avail.isNotEmpty) {
+          _stackAvailable = avail
+              .whereType<Map>()
+              .map((m) => {
+                    'id': (m['id'] ?? '').toString(),
+                    'title': (m['title'] ?? '').toString(),
+                    'subtitle': (m['subtitle'] ?? '').toString(),
+                  })
+              .where((m) => m['id']!.isNotEmpty)
+              .toList();
+        }
+      }
       final cp = await _channel.invokeMethod<Map<dynamic, dynamic>>('getWidgetCustomPrefs');
       if (cp != null && mounted) {
         _weatherCity = (cp['weatherCity'] as String?) ?? _weatherCity;
@@ -497,7 +562,7 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
         _dicePool = (cp['dicePool'] as String?) ?? _dicePool;
         _sleepDefaultMins = (cp['sleepDefaultMins'] as num?)?.toInt() ?? _sleepDefaultMins;
       }
-      for (final wk in ['school', 'music', 'temp', 'system', 'speedtest', 'weather', 'progress', 'sun_moon', 'battery', 'dice', 'sleep', 'ai_pill']) {
+      for (final wk in ['stack', 'school', 'music', 'temp', 'system', 'speedtest', 'weather', 'progress', 'sun_moon', 'battery', 'dice', 'sleep', 'ai_pill']) {
         final ov = await _channel.invokeMethod<Map<dynamic, dynamic>>('getWidgetStyleOverride', {'widgetKey': wk});
         if (ov != null && mounted) {
           _widgetOverrides[wk] = {
@@ -1358,6 +1423,7 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
       ('folder', 'Папки', Icons.folder_rounded),
       ('temp', 'Темп 2×2', Icons.thermostat_rounded),
       ('system', 'Система 4×2', Icons.memory_rounded),
+      ('stack', 'Стек', Icons.layers_rounded),
       ('speedtest', 'Speedtest', Icons.speed_rounded),
       ('weather', 'Погода', Icons.air_rounded),
       ('progress', 'Прогресс', Icons.donut_large_rounded),
@@ -1438,6 +1504,7 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
               'extra' => _extraSettingsCard(p),
               'temp' => _tempSettingsCard(p),
               'system' => _systemSettingsCard(p),
+              'stack' => _stackSettingsCard(p),
               'speedtest' => _speedtestSettingsCard(p),
               'weather' => _weatherSettingsCard(p),
               'progress' => _progressSettingsCard(p),
@@ -2025,6 +2092,198 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
     );
   }
 
+  Future<void> _saveStackPrefs() async {
+    try {
+      await _channel.invokeMethod<void>('saveStackWidgetPrefs', {
+        'cards': _stackCards,
+        'switchMode': _stackSwitchMode,
+        'hideControls': _stackHideControls,
+        'looping': _stackLooping,
+        'transition': _stackTransition,
+      });
+    } catch (_) {}
+  }
+
+  Widget _stackSettingsCard(ThemePalette p) {
+    final ordered = <Map<String, String>>[];
+    for (final id in _stackCards) {
+      final found = _stackAvailable.where((m) => m['id'] == id).toList();
+      if (found.isNotEmpty) ordered.add(found.first);
+    }
+    for (final m in _stackAvailable) {
+      if (!_stackCards.contains(m['id'])) ordered.add(m);
+    }
+
+    const modes = <(String, String)>[
+      ('arrows', 'Стрелки'),
+      ('dots', 'Точки'),
+      ('edge', 'Края'),
+    ];
+    const transitions = <(String, String)>[
+      ('slide_fade', 'Slide + Fade'),
+      ('fade', 'Fade'),
+      ('slide', 'Slide'),
+      ('instant', 'Мгновенно'),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Стек-виджет cat_widgets', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.onBg)),
+        const SizedBox(height: 6),
+        Text(
+          'Объединяет карточки в один виджет с переключением — работает и на HyperOS 4, и на One UI 7. Перетащи карточки для изменения порядка.',
+          style: TextStyle(fontSize: 12.5, color: p.muted),
+        ),
+        const SizedBox(height: 12),
+        SizedBox(
+          height: 290,
+          child: ReorderableListView.builder(
+            itemCount: ordered.length,
+            onReorder: (oldIndex, newIndex) {
+              setState(() {
+                if (newIndex > oldIndex) newIndex -= 1;
+                final item = ordered.removeAt(oldIndex);
+                ordered.insert(newIndex, item);
+                final enabledSet = _stackCards.toSet();
+                _stackAvailable = List<Map<String, String>>.from(ordered);
+                _stackCards = ordered
+                    .map((m) => m['id']!)
+                    .where((id) => enabledSet.contains(id))
+                    .toList();
+                if (_stackCards.isEmpty) _stackCards = ['clock'];
+              });
+              _saveStackPrefs();
+            },
+            itemBuilder: (_, idx) {
+              final m = ordered[idx];
+              final id = m['id']!;
+              final checked = _stackCards.contains(id);
+              return Container(
+                key: ValueKey('stack_item_$id'),
+                margin: const EdgeInsets.only(bottom: 6),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: checked ? 0.08 : 0.03),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: checked ? p.accent.withValues(alpha: 0.45) : Colors.white.withValues(alpha: 0.07),
+                  ),
+                ),
+                child: ListTile(
+                  dense: true,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 10),
+                  leading: Checkbox(
+                    value: checked,
+                    onChanged: (v) {
+                      setState(() {
+                        if (v == true) {
+                          if (!_stackCards.contains(id)) _stackCards.add(id);
+                        } else {
+                          if (_stackCards.length > 1) _stackCards.remove(id);
+                        }
+                      });
+                      _saveStackPrefs();
+                    },
+                  ),
+                  title: Text(m['title'] ?? id, style: TextStyle(color: p.onBg, fontSize: 13, fontWeight: FontWeight.w700)),
+                  subtitle: Text(m['subtitle'] ?? '', style: TextStyle(color: p.muted, fontSize: 11)),
+                  trailing: Icon(Icons.drag_handle_rounded, color: p.muted, size: 20),
+                ),
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: 10),
+        Text('Режим переключения', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.muted)),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 8,
+          children: modes.map((md) {
+            final sel = _stackSwitchMode == md.$1;
+            return ChoiceChip(
+              label: Text(md.$2),
+              selected: sel,
+              selectedColor: p.accent.withValues(alpha: 0.25),
+              onSelected: (_) {
+                setState(() => _stackSwitchMode = md.$1);
+                _saveStackPrefs();
+              },
+            );
+          }).toList(),
+        ),
+        const SizedBox(height: 8),
+        Text('Анимация перехода', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.muted)),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 8,
+          runSpacing: 6,
+          children: transitions.map((tr) {
+            final sel = _stackTransition == tr.$1;
+            return ChoiceChip(
+              label: Text(tr.$2),
+              selected: sel,
+              selectedColor: p.accent.withValues(alpha: 0.25),
+              onSelected: (_) {
+                setState(() => _stackTransition = tr.$1);
+                _saveStackPrefs();
+              },
+            );
+          }).toList(),
+        ),
+        const SizedBox(height: 6),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text('Скрыть стрелки и точки', style: TextStyle(color: p.onBg, fontSize: 13.5)),
+          subtitle: Text('Минималистичный вид, переключение тапом по краям', style: TextStyle(color: p.muted, fontSize: 11.5)),
+          value: _stackHideControls,
+          onChanged: (v) {
+            setState(() => _stackHideControls = v);
+            _saveStackPrefs();
+          },
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text('Зацикливание', style: TextStyle(color: p.onBg, fontSize: 13.5)),
+          value: _stackLooping,
+          onChanged: (v) {
+            setState(() => _stackLooping = v);
+            _saveStackPrefs();
+          },
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: FilledButton.icon(
+                onPressed: () => _pin('stack4x2', 'СТЕК 4×2'),
+                style: FilledButton.styleFrom(backgroundColor: p.accent),
+                icon: const Icon(Icons.add_rounded, size: 16),
+                label: const Text('4×2'),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () => _pin('stack4x1', 'СТЕК 4×1'),
+                icon: const Icon(Icons.add_rounded, size: 16),
+                label: const Text('4×1'),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () => _pin('stack2x2', 'СТЕК 2×2'),
+                icon: const Icon(Icons.add_rounded, size: 16),
+                label: const Text('2×2'),
+              ),
+            ),
+          ],
+        ),
+        _perWidgetSlidersSection(p, 'stack'),
+      ],
+    );
+  }
+
   Widget _speedtestSettingsCard(ThemePalette p) {
     final options = <(int, String)>[
       (0, 'Только тап'),
@@ -2036,7 +2295,7 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Speedtest 4×2', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.onBg)),
+        Text('Speedtest (4×2 · 2×2 · 4×1)', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.onBg)),
         const SizedBox(height: 6),
         Text(
           'Показывает Скачать (Mbps), Загрузить (Mbps), Ping и Jitter прямо на рабочем столе в стиле Liquid Glass.',
@@ -2103,6 +2362,26 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
                 onPressed: () => _pin('speedtest4x2', 'SPEEDTEST 4×2'),
                 icon: const Icon(Icons.add_rounded, size: 18),
                 label: const Text('На экран'),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () => _pin('speedtest2x2', 'SPEEDTEST 2×2'),
+                icon: const Icon(Icons.add_rounded, size: 16),
+                label: const Text('2×2'),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () => _pin('speedtest4x1', 'SPEEDTEST 4×1'),
+                icon: const Icon(Icons.add_rounded, size: 16),
+                label: const Text('4×1'),
               ),
             ),
           ],
@@ -2235,6 +2514,35 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
             onPressed: () => _pin('batteryRings4x1', 'КОЛЬЦА БАТАРЕИ 4×1'),
             icon: const Icon(Icons.add_rounded, size: 18),
             label: const Text('Добавить на рабочий стол'),
+          ),
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            onPressed: () async {
+              try {
+                await _channel.invokeMethod<bool>('requestBluetoothPermission');
+                for (final ms in [700, 1800, 3500]) {
+                  Future.delayed(Duration(milliseconds: ms), () async {
+                    final ok = await _channel.invokeMethod<bool>('hasBluetoothPermission');
+                    if (mounted && ok != null && ok != _btPermGranted) {
+                      setState(() => _btPermGranted = ok);
+                    }
+                  });
+                }
+              } catch (_) {}
+            },
+            icon: Icon(
+              _btPermGranted ? Icons.bluetooth_connected_rounded : Icons.bluetooth_rounded,
+              size: 18,
+              color: _btPermGranted ? const Color(0xFF4ADE80) : p.accent,
+            ),
+            label: Text(
+              _btPermGranted
+                  ? 'Разрешение Bluetooth выдано'
+                  : 'Выдать разрешение Bluetooth для заряда',
+            ),
           ),
         ),
         _perWidgetSlidersSection(p, 'battery'),
@@ -2481,6 +2789,28 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
             icon: const Icon(Icons.add_rounded),
             label: const Text('Добавить виджет 4×1 на рабочий стол'),
           ),
+        ),
+        const SizedBox(height: 6),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text('Показывать звёздочку', style: TextStyle(color: p.onBg, fontSize: 13.5)),
+          subtitle: Text('Значок Яндекс Музыки в углу виджета 4×1', style: TextStyle(color: p.muted, fontSize: 11.5)),
+          value: _musicShowBadge,
+          onChanged: (v) async {
+            setState(() => _musicShowBadge = v);
+            try {
+              await _channel.invokeMethod<void>('saveMusicWidgetPrefs', {
+                'bgColor': _musicBgColor,
+                'borderColor': _musicBorderColor,
+                'cornerDp': _musicCornerDp,
+                'showArtist': _musicShowArtist,
+                'showCornerBadge': v,
+                'textColor': _musicTextColor,
+                'subTextColor': _musicSubTextColor,
+                'bgStyle': _musicBgStyle,
+              });
+            } catch (_) {}
+          },
         ),
         _perWidgetSlidersSection(p, 'music'),
       ],

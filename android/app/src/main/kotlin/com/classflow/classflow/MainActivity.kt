@@ -57,7 +57,17 @@ import com.classflow.classflow.widget.WidgetDice2x2
 import com.classflow.classflow.widget.WidgetSleepTimer2x1
 import com.classflow.classflow.widget.WidgetWeatherAqi2x2
 import com.classflow.classflow.widget.WidgetSpeedtest4x2
+import android.Manifest
+import androidx.core.app.ActivityCompat
 import com.classflow.classflow.widget.SpeedtestPrefs
+import com.classflow.classflow.widget.WidgetSpeedtest2x2
+import com.classflow.classflow.widget.WidgetSpeedtest4x1
+import com.classflow.classflow.widget.StackCardRegistry
+import com.classflow.classflow.widget.StackWidgetPrefs
+import com.classflow.classflow.widget.StackWidgetEngine
+import com.classflow.classflow.widget.WidgetStack4x2
+import com.classflow.classflow.widget.WidgetStack4x1
+import com.classflow.classflow.widget.WidgetStack2x2
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -72,6 +82,7 @@ class MainActivity : FlutterActivity() {
     private val reqPickFont = 4401
     private val reqSaveText = 4402
     private val reqPickJson = 4403
+    private val reqBtPerm = 4404
     private var pendingFontResult: MethodChannel.Result? = null
     private var pendingSaveResult: MethodChannel.Result? = null
     private var pendingJsonResult: MethodChannel.Result? = null
@@ -133,10 +144,6 @@ class MainActivity : FlutterActivity() {
                         ExtraWidgetsUpdater.updateAll(this)
                         UtilityWidgetsUpdater.updateAll(this)
                         SplitFolderUpdater.updateAll(this)
-                        FolderWidgetUpdater.updateAll(this)
-                        MusicWidgetHelper.updateAll(this)
-                        WidgetUpdater.updateAll(this)
-                        MediaWidgetUpdater.updateAll(this)
                         MusicWidgetHelper.updateAll(this)
                         result.success(true)
                     }
@@ -152,6 +159,11 @@ class MainActivity : FlutterActivity() {
                             "temp2x2" -> WidgetTemp2x2::class.java
                             "system4x2" -> WidgetSystem4x2::class.java
                             "speedtest4x2" -> WidgetSpeedtest4x2::class.java
+                            "speedtest2x2" -> WidgetSpeedtest2x2::class.java
+                            "speedtest4x1" -> WidgetSpeedtest4x1::class.java
+                            "stack4x2" -> WidgetStack4x2::class.java
+                            "stack4x1" -> WidgetStack4x1::class.java
+                            "stack2x2" -> WidgetStack2x2::class.java
                             "clock2x2" -> WidgetClock2x2::class.java
                             "calendar2x2" -> WidgetCalendar2x2::class.java
                             "mascot2x2" -> WidgetMascot2x2::class.java
@@ -338,7 +350,8 @@ class MainActivity : FlutterActivity() {
                             "frostedGlass" to cfg.frostedGlass,
                             "customPhotoPath" to cfg.customPhotoPath,
                             "edgeLight" to cfg.edgeLight,
-                            "solidPanels" to cfg.solidPanels
+                            "solidPanels" to cfg.solidPanels,
+                            "textScalePercent" to cfg.textScalePercent
                         ))
                     }
                     "saveWidgetStyleOverride" -> {
@@ -513,6 +526,52 @@ class MainActivity : FlutterActivity() {
                             result.success(false)
                         }
                     }
+                    "hasBluetoothPermission" -> {
+                        result.success(WidgetBatteryRings4x1.hasBtPermission(this))
+                    }
+                    "requestBluetoothPermission" -> {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                            if (WidgetBatteryRings4x1.hasBtPermission(this)) {
+                                WidgetBatteryRings4x1.updateAll(this)
+                                result.success(true)
+                            } else {
+                                ActivityCompat.requestPermissions(
+                                    this,
+                                    arrayOf(Manifest.permission.BLUETOOTH_CONNECT),
+                                    reqBtPerm
+                                )
+                                result.success(false)
+                            }
+                        } else {
+                            WidgetBatteryRings4x1.updateAll(this)
+                            result.success(true)
+                        }
+                    }
+                    "getStackWidgetPrefs" -> {
+                        val sc = StackWidgetPrefs.load(this)
+                        val available = StackCardRegistry.allMeta().map {
+                            mapOf("id" to it.id, "title" to it.title, "subtitle" to it.subtitle)
+                        }
+                        result.success(mapOf(
+                            "cards" to sc.cards,
+                            "switchMode" to sc.switchMode,
+                            "hideControls" to sc.hideControls,
+                            "looping" to sc.looping,
+                            "transition" to sc.transition,
+                            "availableCards" to available
+                        ))
+                    }
+                    "saveStackWidgetPrefs" -> {
+                        val rawCards = call.argument<List<Any>>("cards")
+                        val cards = rawCards?.mapNotNull { it as? String } ?: StackCardRegistry.defaultOrder()
+                        val mode = call.argument<String>("switchMode") ?: StackWidgetPrefs.MODE_ARROWS
+                        val hide = call.argument<Boolean>("hideControls") ?: false
+                        val loop = call.argument<Boolean>("looping") ?: true
+                        val trans = call.argument<String>("transition") ?: StackWidgetPrefs.TRANS_SLIDE_FADE
+                        StackWidgetPrefs.save(this, cards, mode, hide, loop, trans)
+                        StackWidgetEngine.updateAll(this)
+                        result.success(true)
+                    }
                     else -> result.notImplemented()
                 }
             }
@@ -612,6 +671,18 @@ class MainActivity : FlutterActivity() {
         } catch (e: Exception) {
             tempFile.delete()
             return e.message ?: "Ошибка чтения файла"
+        }
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == reqBtPerm) {
+            WidgetBatteryRings4x1.updateAll(this)
+            StackWidgetEngine.updateAll(this)
         }
     }
 

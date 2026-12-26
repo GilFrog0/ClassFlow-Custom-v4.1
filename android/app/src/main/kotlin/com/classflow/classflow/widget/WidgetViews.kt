@@ -260,19 +260,17 @@ object WidgetViews {
             }
         }
 
-        val bg = if (look.style == NativeWidgetStyle.CLASSIC) {
-            WidgetBackground.render(dims, look, colorA, colorB)
-        } else {
-            StyleArt.background(look.style, dims, look.alpha, RightKind.NONE, false)
-        }
-        v.setImageViewBitmap(R.id.w_bg, WidgetStyleGallery.applyFrostedIfNeeded(context, bg, look.cornerDp.toFloat()))
+        // Unified v5.1 rendering engine: School widgets obey ExtraWidgetPrefs + WidgetStyleGallery
+        val schoolCfg = ExtraWidgetPrefs.loadFor(context, "school")
+        ExtraWidgetPrefs.applyBg(context, v, schoolCfg, dims.widthDp, dims.heightDp)
 
-        val styled = look.style != NativeWidgetStyle.CLASSIC
+        val styled = look.style != NativeWidgetStyle.CLASSIC && !schoolCfg.isCustomOverride
         val spec = StyleSpecs.of(look.style).recolored(look.customText)
 
-        val primaryColor = if (styled) spec.text else look.textColor
-        val secondaryColor = if (styled) spec.sub else (look.textColor and 0x00FFFFFF) or (0xCC shl 24)
-        val titleColor = if (styled) spec.title else primaryColor
+        val primaryColor = schoolCfg.textColor
+        val secondaryColor = (primaryColor and 0x00FFFFFF) or (0xCC shl 24)
+        val titleColor = if (schoolCfg.isCustomOverride) schoolCfg.accentColor else schoolCfg.textColor
+        val effectiveScale = (look.textScale * (schoolCfg.textScalePercent / 100f)).coerceIn(0.75f, 1.45f)
         val fields = when (size) {
             1 -> WIDE
             2 -> BIG
@@ -280,9 +278,10 @@ object WidgetViews {
             else -> TINY
         }
         for (t in fields) {
-            v.setTextViewTextSize(t.id, TypedValue.COMPLEX_UNIT_SP, t.sp * look.textScale)
+            v.setTextViewTextSize(t.id, TypedValue.COMPLEX_UNIT_SP, t.sp * effectiveScale)
             val color = when {
                 t.id == R.id.w_title -> titleColor
+                t.id == R.id.w_chip -> schoolCfg.accentColor
                 t.primary -> primaryColor
                 else -> secondaryColor
             }
@@ -394,8 +393,9 @@ object WidgetViews {
         val spec = StyleSpecs.of(look.style).recolored(look.customText)
         val v = RemoteViews(context.packageName, R.layout.widget_4x2_style)
         val density = context.resources.displayMetrics.density
+        val schoolCfg = ExtraWidgetPrefs.loadFor(context, "school")
         val fit = min(dims.heightDp / 150f, dims.widthDp / 320f).coerceIn(0.6f, 1f)
-        val sc = look.textScale * fit
+        val sc = look.textScale * (schoolCfg.textScalePercent / 100f).coerceIn(0.75f, 1.4f) * fit
         val family = spec.family ?: look.fontFamily
         val timer = m.remainSeconds != null
         val secs = m.remainSeconds ?: 0L
@@ -407,11 +407,7 @@ object WidgetViews {
             RightKind.NONE -> RightKind.NONE
         }
 
-        val wideBg = StyleArt.background(look.style, dims, look.alpha, rightKind, spec.bottomRow)
-        v.setImageViewBitmap(
-            R.id.w_bg,
-            WidgetStyleGallery.applyFrostedIfNeeded(context, wideBg, look.cornerDp.toFloat())
-        )
+        ExtraWidgetPrefs.applyBg(context, v, schoolCfg, dims.widthDp, dims.heightDp)
 
         fun size(id: Int, sp: Float) {
             v.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, sp * sc)
