@@ -13,7 +13,6 @@ import android.content.IntentFilter
 import android.os.BatteryManager
 import android.os.Build
 import android.provider.OpenableColumns
-import com.classflow.classflow.keyboard.KeyboardPrefs
 import com.classflow.classflow.widget.NativeWidgetStyle
 import com.classflow.classflow.widget.RightKind
 import com.classflow.classflow.widget.StyleArt
@@ -266,7 +265,10 @@ class MainActivity : FlutterActivity() {
                             "accentColor" to cfg.accentColor,
                             "textColor" to cfg.textColor,
                             "bgStyle" to cfg.bgStyle,
-                            "frostedGlass" to cfg.frostedGlass
+                            "frostedGlass" to cfg.frostedGlass,
+                            "customPhotoPath" to cfg.customPhotoPath,
+                            "edgeLight" to cfg.edgeLight,
+                            "solidPanels" to cfg.solidPanels
                         ))
                     }
                     "saveExtraWidgetPrefs" -> {
@@ -278,7 +280,10 @@ class MainActivity : FlutterActivity() {
                         val bgStyle = call.argument<String>("bgStyle") ?: "none"
                         val borderAlpha = (call.argument<Number>("borderAlphaPercent")?.toInt()) ?: 10
                         val frostedGlass = call.argument<Boolean>("frostedGlass") ?: false
-                        ExtraWidgetPrefs.save(this, bg, alpha, corner, accent, text, bgStyle, borderAlpha, frostedGlass)
+                        val customPhotoPath = call.argument<String>("customPhotoPath") ?: ""
+                        val edgeLight = call.argument<Boolean>("edgeLight") ?: false
+                        val solidPanels = call.argument<Boolean>("solidPanels") ?: false
+                        ExtraWidgetPrefs.save(this, bg, alpha, corner, accent, text, bgStyle, borderAlpha, frostedGlass, customPhotoPath, edgeLight, solidPanels)
                         ExtraWidgetsUpdater.updateAll(this)
                         UtilityWidgetsUpdater.updateAll(this)
                         SplitFolderUpdater.updateAll(this)
@@ -300,7 +305,10 @@ class MainActivity : FlutterActivity() {
                             "accentColor" to cfg.accentColor,
                             "textColor" to cfg.textColor,
                             "bgStyle" to cfg.bgStyle,
-                            "frostedGlass" to cfg.frostedGlass
+                            "frostedGlass" to cfg.frostedGlass,
+                            "customPhotoPath" to cfg.customPhotoPath,
+                            "edgeLight" to cfg.edgeLight,
+                            "solidPanels" to cfg.solidPanels
                         ))
                     }
                     "saveWidgetStyleOverride" -> {
@@ -314,8 +322,11 @@ class MainActivity : FlutterActivity() {
                         val textColor = call.argument<Number>("textColor")?.toInt()
                         val bgStyle = call.argument<String>("bgStyle")
                         val frosted = call.argument<Boolean>("frostedGlass")
+                        val customPhotoPath = call.argument<String>("customPhotoPath")
+                        val edgeLight = call.argument<Boolean>("edgeLight")
+                        val solidPanels = call.argument<Boolean>("solidPanels")
                         if (enabled) {
-                            ExtraWidgetPrefs.saveFor(this, key, true, alpha, borderAlpha, corner, accent, bgColor, textColor, bgStyle, frosted)
+                            ExtraWidgetPrefs.saveFor(this, key, true, alpha, borderAlpha, corner, accent, bgColor, textColor, bgStyle, frosted, customPhotoPath, edgeLight, solidPanels)
                         } else {
                             ExtraWidgetPrefs.clearFor(this, key)
                         }
@@ -323,45 +334,6 @@ class MainActivity : FlutterActivity() {
                         UtilityWidgetsUpdater.updateAll(this)
                         MusicWidgetHelper.updateAll(this)
                         WidgetUpdater.updateAll(this)
-                        result.success(true)
-                    }
-                    "getKeyboardPrefs" -> {
-                        result.success(KeyboardPrefs.toMap(KeyboardPrefs.load(this)))
-                    }
-                    "saveKeyboardPrefs" -> {
-                        @Suppress("UNCHECKED_CAST")
-                        val args = (call.arguments as? Map<String, Any?>) ?: emptyMap()
-                        KeyboardPrefs.saveFromMap(this, args)
-                        result.success(true)
-                    }
-                    "clearKeyboardDictionary" -> {
-                        KeyboardPrefs.clearCustomWords(this)
-                        result.success(true)
-                    }
-                    "clearKeyboardClipboard" -> {
-                        KeyboardPrefs.clearClipboard(this)
-                        result.success(true)
-                    }
-                    "getKeyboardStatus" -> {
-                        val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
-                        val enabledList = imm.enabledInputMethodList
-                        val isEnabled = enabledList.any { it.packageName == packageName }
-                        val defaultIme = android.provider.Settings.Secure.getString(
-                            contentResolver,
-                            android.provider.Settings.Secure.DEFAULT_INPUT_METHOD
-                        ) ?: ""
-                        val isSelected = defaultIme.startsWith("$packageName/")
-                        result.success(mapOf("enabled" to isEnabled, "selected" to isSelected))
-                    }
-                    "openKeyboardEnableSettings" -> {
-                        startActivity(Intent(android.provider.Settings.ACTION_INPUT_METHOD_SETTINGS).apply {
-                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        })
-                        result.success(true)
-                    }
-                    "openKeyboardPicker" -> {
-                        val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
-                        imm.showInputMethodPicker()
                         result.success(true)
                     }
                     "getWidgetCustomPrefs" -> {

@@ -30,6 +30,9 @@ object ExtraWidgetPrefs {
         val textColor: Int = 0xFFFFFFFF.toInt(),
         val bgStyle: String = "none",
         val frostedGlass: Boolean = false,
+        val customPhotoPath: String = "",
+        val edgeLight: Boolean = false,
+        val solidPanels: Boolean = false,
         val isCustomOverride: Boolean = false
     )
 
@@ -44,6 +47,9 @@ object ExtraWidgetPrefs {
             textColor = p.getInt("textColor", 0xFFFFFFFF.toInt()),
             bgStyle = p.getString("bgStyle", "none") ?: "none",
             frostedGlass = p.getBoolean("frostedGlass", false),
+            customPhotoPath = p.getString("customPhotoPath", "") ?: "",
+            edgeLight = p.getBoolean("edgeLight", false),
+            solidPanels = p.getBoolean("solidPanels", false),
             isCustomOverride = false
         )
     }
@@ -63,6 +69,9 @@ object ExtraWidgetPrefs {
             textColor = p.getInt(pre + "textColor", base.textColor),
             bgStyle = p.getString(pre + "bgStyle", base.bgStyle) ?: base.bgStyle,
             frostedGlass = p.getBoolean(pre + "frostedGlass", base.frostedGlass),
+            customPhotoPath = p.getString(pre + "customPhotoPath", base.customPhotoPath) ?: base.customPhotoPath,
+            edgeLight = p.getBoolean(pre + "edgeLight", base.edgeLight),
+            solidPanels = p.getBoolean(pre + "solidPanels", base.solidPanels),
             isCustomOverride = true
         )
     }
@@ -78,7 +87,10 @@ object ExtraWidgetPrefs {
         bgColor: Int? = null,
         textColor: Int? = null,
         bgStyle: String? = null,
-        frostedGlass: Boolean? = null
+        frostedGlass: Boolean? = null,
+        customPhotoPath: String? = null,
+        edgeLight: Boolean? = null,
+        solidPanels: Boolean? = null
     ) {
         val pre = OVERRIDE_PREFIX + widgetKey + "_"
         val ed = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
@@ -91,6 +103,9 @@ object ExtraWidgetPrefs {
         if (textColor != null) ed.putInt(pre + "textColor", textColor)
         if (bgStyle != null) ed.putString(pre + "bgStyle", bgStyle)
         if (frostedGlass != null) ed.putBoolean(pre + "frostedGlass", frostedGlass)
+        if (customPhotoPath != null) ed.putString(pre + "customPhotoPath", customPhotoPath)
+        if (edgeLight != null) ed.putBoolean(pre + "edgeLight", edgeLight)
+        if (solidPanels != null) ed.putBoolean(pre + "solidPanels", solidPanels)
         ed.apply()
     }
 
@@ -110,7 +125,10 @@ object ExtraWidgetPrefs {
         textColor: Int,
         bgStyle: String = "none",
         borderAlphaPercent: Int = 10,
-        frostedGlass: Boolean = false
+        frostedGlass: Boolean = false,
+        customPhotoPath: String = "",
+        edgeLight: Boolean = false,
+        solidPanels: Boolean = false
     ) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putInt("bgColor", bgColor)
@@ -121,6 +139,9 @@ object ExtraWidgetPrefs {
             .putInt("textColor", textColor)
             .putString("bgStyle", bgStyle)
             .putBoolean("frostedGlass", frostedGlass)
+            .putString("customPhotoPath", customPhotoPath)
+            .putBoolean("edgeLight", edgeLight)
+            .putBoolean("solidPanels", solidPanels)
             .apply()
     }
 
@@ -142,7 +163,11 @@ object ExtraWidgetPrefs {
             fallbackBgColor = alphaBg,
             borderColor = borderCol,
             alphaPercent = cfg.alphaPercent,
-            frosted = cfg.frostedGlass
+            frosted = cfg.frostedGlass,
+            customPhotoPath = cfg.customPhotoPath,
+            edgeLight = cfg.edgeLight,
+            accentColor = cfg.accentColor,
+            solidPanels = cfg.solidPanels
         )
         rv.setImageViewBitmap(R.id.w_bg, bmp)
     }

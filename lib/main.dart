@@ -8,7 +8,8 @@ import 'models/classflow_models.dart';
 import 'models/theme_settings.dart';
 import 'screens/games_hub_screen.dart';
 import 'screens/hub_home_screen.dart';
-import 'screens/keyboard_hub_screen.dart';
+import 'screens/fluid_easter_egg_screen.dart';
+import 'screens/qr_studio_screen.dart';
 import 'screens/mods_screen.dart';
 import 'screens/school_hub_screen.dart';
 import 'screens/settings_screen.dart';
@@ -347,13 +348,21 @@ class _ClassFlowAppState extends State<ClassFlowApp>
     );
   }
 
-  void _openKeyboard() {
+  void _openQrStudio() {
     _navKey.currentState?.push(
       MaterialPageRoute<void>(
         builder: (_) => ValueListenableBuilder<AppSettings>(
           valueListenable: _settingsNotifier,
-          builder: (_, live, __) => KeyboardHubScreen(settings: live),
+          builder: (_, live, __) => QrStudioScreen(settings: live),
         ),
+      ),
+    );
+  }
+
+  void _openFluidEasterEgg() {
+    _navKey.currentState?.push(
+      MaterialPageRoute<void>(
+        builder: (_) => const FluidEasterEggScreen(),
       ),
     );
   }
@@ -372,7 +381,6 @@ class _ClassFlowAppState extends State<ClassFlowApp>
             onApplyBells: _updateBells,
             onOpenThemes: _openThemes,
             onOpenWidgets: _openWidgets,
-            onOpenKeyboard: _openKeyboard,
             onResetAll: _resetAll,
           ),
         ),
@@ -420,7 +428,8 @@ class _ClassFlowAppState extends State<ClassFlowApp>
                 onOpenMods: _openMods,
                 onOpenThemes: _openThemes,
                 onOpenSettings: _openSettings,
-                onOpenKeyboard: _openKeyboard,
+                onOpenQrStudio: _openQrStudio,
+                onOpenFluidEasterEgg: _openFluidEasterEgg,
                 onEditTitle: _editTitle,
               ),
             ),

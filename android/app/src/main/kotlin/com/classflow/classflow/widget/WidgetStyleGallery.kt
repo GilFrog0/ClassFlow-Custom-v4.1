@@ -5,11 +5,14 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.BitmapShader
 import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.LinearGradient
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Shader
 import com.classflow.classflow.R
+import java.io.File
 
 object WidgetStyleGallery {
     data class StyleInfo(val key: String, val title: String)
@@ -29,7 +32,17 @@ object WidgetStyleGallery {
         StyleInfo("ocean_depth", "Океан"),
         StyleInfo("carbon_stealth", "Карбон"),
         StyleInfo("amber_glow", "Янтарь"),
-        StyleInfo("mono_silver", "Монохром")
+        StyleInfo("mono_silver", "Монохром"),
+        StyleInfo("indigo_silk", "Индиго-шёлк"),
+        StyleInfo("midnight_pine", "Полночный лес"),
+        StyleInfo("rain_bokeh", "Ночной боке"),
+        StyleInfo("glacial_glass", "Лёд и стекло"),
+        StyleInfo("solar_eclipse", "Затмение"),
+        StyleInfo("volcanic_basalt", "Вулканический"),
+        StyleInfo("burgundy_waves", "Бордовый шёлк"),
+        StyleInfo("arctic_ocean", "Арктика"),
+        StyleInfo("biolum_mist", "Биолюминесценция"),
+        StyleInfo("copper_dunes", "Медные дюны")
     )
 
     fun drawableFor(key: String?): Int? {
@@ -50,6 +63,16 @@ object WidgetStyleGallery {
             "carbon_stealth" -> R.drawable.cf_bg_carbon_stealth
             "amber_glow" -> R.drawable.cf_bg_amber_glow
             "mono_silver" -> R.drawable.cf_bg_mono_silver
+            "indigo_silk" -> R.drawable.cf_bg_indigo_silk
+            "midnight_pine" -> R.drawable.cf_bg_midnight_pine
+            "rain_bokeh" -> R.drawable.cf_bg_rain_bokeh
+            "glacial_glass" -> R.drawable.cf_bg_glacial_glass
+            "solar_eclipse" -> R.drawable.cf_bg_solar_eclipse
+            "volcanic_basalt" -> R.drawable.cf_bg_volcanic_basalt
+            "burgundy_waves" -> R.drawable.cf_bg_burgundy_waves
+            "arctic_ocean" -> R.drawable.cf_bg_arctic_ocean
+            "biolum_mist" -> R.drawable.cf_bg_biolum_mist
+            "copper_dunes" -> R.drawable.cf_bg_copper_dunes
             else -> null
         }
     }
@@ -67,7 +90,7 @@ object WidgetStyleGallery {
             seed = seed * 1664525 + 1013904223
             val v = (seed ushr 24) and 0xFF
             val bright = if (v > 128) 255 else 0
-            val a = ((v and 0x3F) * 16) / 63 // subtle 0..16 alpha matte grain
+            val a = ((v and 0x3F) * 16) / 63
             pixels[i] = (a shl 24) or (bright shl 16) or (bright shl 8) or bright
         }
         bmp.setPixels(pixels, 0, size, 0, 0, size, size)
@@ -75,20 +98,19 @@ object WidgetStyleGallery {
         return bmp
     }
 
-    /** Reusable matte frosted-glass overlay (diagonal sheen, cached micro-grain, top specular edge). */
+    /** Liquid Glass double 1px specular rim + subtle micro-grain (zero live blur). */
     fun drawFrostedOverlay(canvas: Canvas, rect: RectF, radiusPx: Float, strokePx: Float = 1.2f) {
-        val w = rect.width()
         val h = rect.height()
         val sheen = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = android.graphics.LinearGradient(
+            shader = LinearGradient(
                 rect.left, rect.top, rect.right, rect.bottom,
                 intArrayOf(
-                    android.graphics.Color.argb(46, 255, 255, 255),
-                    android.graphics.Color.argb(14, 255, 255, 255),
-                    android.graphics.Color.argb(8, 255, 255, 255),
-                    android.graphics.Color.argb(26, 255, 255, 255)
+                    Color.argb(50, 255, 255, 255),
+                    Color.argb(14, 255, 255, 255),
+                    Color.argb(6, 255, 255, 255),
+                    Color.argb(30, 255, 255, 255)
                 ),
-                floatArrayOf(0f, 0.35f, 0.72f, 1f),
+                floatArrayOf(0f, 0.34f, 0.72f, 1f),
                 Shader.TileMode.CLAMP
             )
         }
@@ -97,31 +119,101 @@ object WidgetStyleGallery {
         val noiseShader = BitmapShader(getFrostedNoise(), Shader.TileMode.REPEAT, Shader.TileMode.REPEAT)
         val grainPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = noiseShader
-            alpha = 210
+            alpha = 195
         }
         canvas.drawRoundRect(rect, radiusPx, radiusPx, grainPaint)
 
-        val topHighlight = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        // Outer 1px specular highlight (top edge)
+        val outerHighlight = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeWidth = strokePx
-            shader = android.graphics.LinearGradient(
-                rect.left, rect.top, rect.left, rect.top + h * 0.55f,
-                android.graphics.Color.argb(64, 255, 255, 255),
-                android.graphics.Color.argb(0, 255, 255, 255),
+            shader = LinearGradient(
+                rect.left, rect.top, rect.left, rect.top + h * 0.58f,
+                Color.argb(92, 255, 255, 255),
+                Color.argb(0, 255, 255, 255),
                 Shader.TileMode.CLAMP
             )
         }
-        canvas.drawRoundRect(rect, radiusPx, radiusPx, topHighlight)
+        canvas.drawRoundRect(rect, radiusPx, radiusPx, outerHighlight)
+
+        // Inner 1px secondary specular bevel (Liquid Glass token)
+        val inset = strokePx + 1.5f
+        val innerRect = RectF(rect.left + inset, rect.top + inset, rect.right - inset, rect.bottom - inset)
+        val innerHighlight = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = (strokePx * 0.85f).coerceAtLeast(0.9f)
+            shader = LinearGradient(
+                innerRect.left, innerRect.top, innerRect.right, innerRect.bottom,
+                intArrayOf(
+                    Color.argb(42, 255, 255, 255),
+                    Color.argb(0, 255, 255, 255),
+                    Color.argb(26, 255, 255, 255)
+                ),
+                floatArrayOf(0f, 0.5f, 1f),
+                Shader.TileMode.CLAMP
+            )
+        }
+        canvas.drawRoundRect(innerRect, (radiusPx - inset).coerceAtLeast(2f), (radiusPx - inset).coerceAtLeast(2f), innerHighlight)
+    }
+
+    /** Optional adaptive accent Edge Light rim around a widget. */
+    fun drawEdgeLight(canvas: Canvas, rect: RectF, radiusPx: Float, accentColor: Int, strokePx: Float) {
+        val r = Color.red(accentColor)
+        val g = Color.green(accentColor)
+        val b = Color.blue(accentColor)
+        val rim = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = (strokePx * 1.6f).coerceAtLeast(1.8f)
+            shader = LinearGradient(
+                rect.left, rect.top, rect.right, rect.bottom,
+                intArrayOf(
+                    Color.argb(170, r, g, b),
+                    Color.argb(38, r, g, b),
+                    Color.argb(120, r, g, b)
+                ),
+                floatArrayOf(0f, 0.52f, 1f),
+                Shader.TileMode.CLAMP
+            )
+        }
+        canvas.drawRoundRect(rect, radiusPx, radiusPx, rim)
+    }
+
+    private fun decodeCustomPhoto(path: String, reqW: Int, reqH: Int): Bitmap? {
+        if (path.isBlank()) return null
+        val file = File(path)
+        if (!file.exists() || !file.isFile) return null
+        return try {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(path, bounds)
+            var sample = 1
+            while (bounds.outWidth / sample > reqW * 2 && bounds.outHeight / sample > reqH * 2) {
+                sample *= 2
+            }
+            val opts = BitmapFactory.Options().apply {
+                inSampleSize = sample
+                inPreferredConfig = Bitmap.Config.ARGB_8888
+            }
+            BitmapFactory.decodeFile(path, opts)
+        } catch (_: Exception) {
+            null
+        }
     }
 
     /** Return a mutable copy with frosted overlay applied when enabled. */
     fun applyFrostedIfNeeded(context: Context, src: Bitmap, cornerDp: Float): Bitmap {
-        if (!ExtraWidgetPrefs.load(context).frostedGlass) return src
+        val cfg = ExtraWidgetPrefs.load(context)
+        if (!cfg.frostedGlass && !cfg.edgeLight) return src
         val out = if (src.isMutable) src else src.copy(Bitmap.Config.ARGB_8888, true)
         val c = Canvas(out)
         val d = context.resources.displayMetrics.density
         val rect = RectF(0f, 0f, out.width.toFloat(), out.height.toFloat())
-        drawFrostedOverlay(c, rect, cornerDp * d, (0.85f * d).coerceAtLeast(1f))
+        val stroke = (0.85f * d).coerceAtLeast(1f)
+        if (cfg.frostedGlass && !cfg.solidPanels) {
+            drawFrostedOverlay(c, rect, cornerDp * d, stroke)
+        }
+        if (cfg.edgeLight) {
+            drawEdgeLight(c, rect, cornerDp * d, cfg.accentColor, stroke)
+        }
         return out
     }
 
@@ -134,7 +226,11 @@ object WidgetStyleGallery {
         fallbackBgColor: Int,
         borderColor: Int,
         alphaPercent: Int = 96,
-        frosted: Boolean = false
+        frosted: Boolean = false,
+        customPhotoPath: String = "",
+        edgeLight: Boolean = false,
+        accentColor: Int = 0xFF3B82F6.toInt(),
+        solidPanels: Boolean = false
     ): Bitmap {
         val dm = context.resources.displayMetrics
         val w = (widthDp * dm.density).toInt().coerceIn(120, 640)
@@ -146,56 +242,81 @@ object WidgetStyleGallery {
         val canvas = Canvas(out)
         val rect = RectF(stroke / 2f, stroke / 2f, w - stroke / 2f, h - stroke / 2f)
 
-        val resId = drawableFor(bgStyle)
         var drewImage = false
-        if (resId != null) {
-            try {
-                val opts = BitmapFactory.Options().apply {
-                    inSampleSize = 1
-                    inPreferredConfig = Bitmap.Config.ARGB_8888
+        if (!solidPanels && customPhotoPath.isNotBlank()) {
+            val src = decodeCustomPhoto(customPhotoPath, w, h)
+            if (src != null) {
+                val scale = maxOf(w.toFloat() / src.width.toFloat(), h.toFloat() / src.height.toFloat())
+                val dx = (w - src.width * scale) * 0.5f
+                val dy = (h - src.height * scale) * 0.5f
+                val matrix = Matrix().apply {
+                    setScale(scale, scale)
+                    postTranslate(dx, dy)
                 }
-                val src = BitmapFactory.decodeResource(context.resources, resId, opts)
-                if (src != null) {
-                    // Center-crop scale to fill widget rect cleanly with zero stretching
-                    val scale = maxOf(w.toFloat() / src.width.toFloat(), h.toFloat() / src.height.toFloat())
-                    val dx = (w - src.width * scale) * 0.5f
-                    val dy = (h - src.height * scale) * 0.5f
-                    val matrix = Matrix().apply {
-                        setScale(scale, scale)
-                        postTranslate(dx, dy)
-                    }
-                    val shader = BitmapShader(src, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply {
-                        setLocalMatrix(matrix)
-                    }
-                    val imgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                        this.shader = shader
-                        alpha = ((alphaPercent.coerceIn(20, 100) * 255) / 100)
-                    }
-                    canvas.drawRoundRect(rect, r, r, imgPaint)
-                    // Gentle dark scrim so white text stays crisp on every style
-                    val scrim = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                        color = 0x33000000
-                    }
-                    canvas.drawRoundRect(rect, r, r, scrim)
-                    src.recycle()
-                    drewImage = true
+                val shader = BitmapShader(src, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply {
+                    setLocalMatrix(matrix)
                 }
-            } catch (_: Exception) {}
+                val imgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    this.shader = shader
+                    alpha = ((alphaPercent.coerceIn(20, 100) * 255) / 100)
+                }
+                canvas.drawRoundRect(rect, r, r, imgPaint)
+                val scrim = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x44000000 }
+                canvas.drawRoundRect(rect, r, r, scrim)
+                src.recycle()
+                drewImage = true
+            }
+        }
+
+        if (!solidPanels && !drewImage) {
+            val resId = drawableFor(bgStyle)
+            if (resId != null) {
+                try {
+                    val opts = BitmapFactory.Options().apply {
+                        inSampleSize = 1
+                        inPreferredConfig = Bitmap.Config.ARGB_8888
+                    }
+                    val src = BitmapFactory.decodeResource(context.resources, resId, opts)
+                    if (src != null) {
+                        val scale = maxOf(w.toFloat() / src.width.toFloat(), h.toFloat() / src.height.toFloat())
+                        val dx = (w - src.width * scale) * 0.5f
+                        val dy = (h - src.height * scale) * 0.5f
+                        val matrix = Matrix().apply {
+                            setScale(scale, scale)
+                            postTranslate(dx, dy)
+                        }
+                        val shader = BitmapShader(src, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply {
+                            setLocalMatrix(matrix)
+                        }
+                        val imgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                            this.shader = shader
+                            alpha = ((alphaPercent.coerceIn(20, 100) * 255) / 100)
+                        }
+                        canvas.drawRoundRect(rect, r, r, imgPaint)
+                        val scrim = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x33000000 }
+                        canvas.drawRoundRect(rect, r, r, scrim)
+                        src.recycle()
+                        drewImage = true
+                    }
+                } catch (_: Exception) {}
+            }
         }
 
         if (!drewImage) {
             val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 style = Paint.Style.FILL
-                color = fallbackBgColor
+                color = if (solidPanels) Color.argb(255, Color.red(fallbackBgColor), Color.green(fallbackBgColor), Color.blue(fallbackBgColor)) else fallbackBgColor
             }
             canvas.drawRoundRect(rect, r, r, fill)
         }
 
-        if (frosted) {
+        if (frosted && !solidPanels) {
             drawFrostedOverlay(canvas, rect, r, stroke)
         }
 
-        if (android.graphics.Color.alpha(borderColor) > 0) {
+        if (edgeLight) {
+            drawEdgeLight(canvas, rect, r, accentColor, stroke)
+        } else if (Color.alpha(borderColor) > 0) {
             val rim = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 style = Paint.Style.STROKE
                 strokeWidth = stroke

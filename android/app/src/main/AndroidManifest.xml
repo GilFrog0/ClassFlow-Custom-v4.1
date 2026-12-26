@@ -698,18 +698,6 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_weather_aqi_2x2_info" />
         </receiver>
-        <service
-            android:name=".keyboard.ClassFlowKeyboardService"
-            android:exported="true"
-            android:label="ClassFlow Клавиатура"
-            android:permission="android.permission.BIND_INPUT_METHOD">
-            <intent-filter>
-                <action android:name="android.view.InputMethod" />
-            </intent-filter>
-            <meta-data
-                android:name="android.view.im"
-                android:resource="@xml/classflow_keyboard_method" />
-        </service>
     </application>
 
     <queries>

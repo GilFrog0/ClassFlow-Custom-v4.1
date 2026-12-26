@@ -28,6 +28,16 @@ const List<WidgetBgStyle> kWidgetBgStyles = [
   WidgetBgStyle(key: 'carbon_stealth', label: 'Карбон', assetPath: 'assets/widget_bgs/cf_bg_carbon_stealth.jpg', accentHex: 0xFF60A5FA),
   WidgetBgStyle(key: 'amber_glow', label: 'Янтарь', assetPath: 'assets/widget_bgs/cf_bg_amber_glow.jpg', accentHex: 0xFFF59E0B),
   WidgetBgStyle(key: 'mono_silver', label: 'Монохром', assetPath: 'assets/widget_bgs/cf_bg_mono_silver.jpg', accentHex: 0xFFE2E8F0),
+  WidgetBgStyle(key: 'indigo_silk', label: 'Индиго-шёлк', assetPath: 'assets/widget_bgs/cf_bg_indigo_silk.jpg', accentHex: 0xFF6366F1),
+  WidgetBgStyle(key: 'midnight_pine', label: 'Полночный лес', assetPath: 'assets/widget_bgs/cf_bg_midnight_pine.jpg', accentHex: 0xFF2DD4BF),
+  WidgetBgStyle(key: 'rain_bokeh', label: 'Ночной боке', assetPath: 'assets/widget_bgs/cf_bg_rain_bokeh.jpg', accentHex: 0xFF38BDF8),
+  WidgetBgStyle(key: 'glacial_glass', label: 'Лёд и стекло', assetPath: 'assets/widget_bgs/cf_bg_glacial_glass.jpg', accentHex: 0xFFBAE6FD),
+  WidgetBgStyle(key: 'solar_eclipse', label: 'Затмение', assetPath: 'assets/widget_bgs/cf_bg_solar_eclipse.jpg', accentHex: 0xFFFDE047),
+  WidgetBgStyle(key: 'volcanic_basalt', label: 'Вулканический', assetPath: 'assets/widget_bgs/cf_bg_volcanic_basalt.jpg', accentHex: 0xFFF97316),
+  WidgetBgStyle(key: 'burgundy_waves', label: 'Бордовый шёлк', assetPath: 'assets/widget_bgs/cf_bg_burgundy_waves.jpg', accentHex: 0xFFFB7185),
+  WidgetBgStyle(key: 'arctic_ocean', label: 'Арктика', assetPath: 'assets/widget_bgs/cf_bg_arctic_ocean.jpg', accentHex: 0xFF0EA5E9),
+  WidgetBgStyle(key: 'biolum_mist', label: 'Биолюминесценция', assetPath: 'assets/widget_bgs/cf_bg_biolum_mist.jpg', accentHex: 0xFF22D3EE),
+  WidgetBgStyle(key: 'copper_dunes', label: 'Медные дюны', assetPath: 'assets/widget_bgs/cf_bg_copper_dunes.jpg', accentHex: 0xFFEA9156),
 ];
 
 WidgetBgStyle? findWidgetBgStyle(String? key) {

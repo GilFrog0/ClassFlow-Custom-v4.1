@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:flutter/services.dart';
 import '../models/classflow_models.dart';
 import '../data/widget_bg_styles.dart';
@@ -407,6 +408,9 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
   int _extraText = 0xFFFFFFFF;
   String _extraBgStyle = 'none';
   bool _extraFrosted = false;
+  String _extraCustomPhoto = '';
+  bool _extraEdgeLight = false;
+  bool _extraSolidPanels = false;
 
   // Dedicated per-widget customization prefs
   String _weatherCity = 'Бишкек';
@@ -454,6 +458,9 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
         _extraText = (ep['textColor'] as num?)?.toInt() ?? _extraText;
         _extraBgStyle = (ep['bgStyle'] as String?) ?? _extraBgStyle;
         _extraFrosted = (ep['frostedGlass'] as bool?) ?? _extraFrosted;
+        _extraCustomPhoto = (ep['customPhotoPath'] as String?) ?? _extraCustomPhoto;
+        _extraEdgeLight = (ep['edgeLight'] as bool?) ?? _extraEdgeLight;
+        _extraSolidPanels = (ep['solidPanels'] as bool?) ?? _extraSolidPanels;
       }
       final cp = await _channel.invokeMethod<Map<dynamic, dynamic>>('getWidgetCustomPrefs');
       if (cp != null && mounted) {
@@ -480,6 +487,9 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
             'textColor': (ov['textColor'] as num?)?.toInt() ?? _extraText,
             'bgStyle': (ov['bgStyle'] as String?) ?? _extraBgStyle,
             'frostedGlass': (ov['frostedGlass'] as bool?) ?? _extraFrosted,
+            'customPhotoPath': (ov['customPhotoPath'] as String?) ?? _extraCustomPhoto,
+            'edgeLight': (ov['edgeLight'] as bool?) ?? _extraEdgeLight,
+            'solidPanels': (ov['solidPanels'] as bool?) ?? _extraSolidPanels,
           };
         }
       }
@@ -541,6 +551,9 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
         'textColor': _extraText,
         'bgStyle': _extraBgStyle,
         'frostedGlass': _extraFrosted,
+        'customPhotoPath': _extraCustomPhoto,
+        'edgeLight': _extraEdgeLight,
+        'solidPanels': _extraSolidPanels,
       });
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -579,6 +592,9 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
           'textColor': _extraText,
           'bgStyle': _extraBgStyle,
           'frostedGlass': _extraFrosted,
+          'customPhotoPath': _extraCustomPhoto,
+          'edgeLight': _extraEdgeLight,
+          'solidPanels': _extraSolidPanels,
         },
       );
 
@@ -596,6 +612,9 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
         'textColor': (ov['textColor'] as int?) ?? _extraText,
         'bgStyle': (ov['bgStyle'] as String?) ?? _extraBgStyle,
         'frostedGlass': (ov['frostedGlass'] as bool?) ?? _extraFrosted,
+        'customPhotoPath': (ov['customPhotoPath'] as String?) ?? _extraCustomPhoto,
+        'edgeLight': (ov['edgeLight'] as bool?) ?? _extraEdgeLight,
+        'solidPanels': (ov['solidPanels'] as bool?) ?? _extraSolidPanels,
       });
       if (!mounted || silent) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -814,7 +833,57 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
             ],
           ),
           const SizedBox(height: 12),
-          Text('Готовый фон (15 стилей)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.muted)),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () async {
+                    final picked = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1280, imageQuality: 90);
+                    if (picked != null && mounted) {
+                      setState(() => ov['customPhotoPath'] = picked.path);
+                      await _saveWidgetOverride(widgetKey);
+                    }
+                  },
+                  icon: const Icon(Icons.photo_library_outlined, size: 17),
+                  label: Text(((ov['customPhotoPath'] as String?) ?? '').isEmpty ? 'Своё фото из галереи' : 'Сменить фото'),
+                ),
+              ),
+              if (((ov['customPhotoPath'] as String?) ?? '').isNotEmpty) ...[
+                const SizedBox(width: 6),
+                IconButton(
+                  tooltip: 'Убрать фото',
+                  onPressed: () async {
+                    setState(() => ov['customPhotoPath'] = '');
+                    await _saveWidgetOverride(widgetKey);
+                  },
+                  icon: Icon(Icons.close_rounded, color: p.muted),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 6),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+            title: Text('Edge Light (кромка)', style: TextStyle(color: p.onBg, fontSize: 12.5, fontWeight: FontWeight.w700)),
+            value: (ov['edgeLight'] as bool?) ?? _extraEdgeLight,
+            onChanged: (v) {
+              setState(() => ov['edgeLight'] = v);
+              _saveWidgetOverride(widgetKey, silent: true);
+            },
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+            title: Text('Сплошная панель', style: TextStyle(color: p.onBg, fontSize: 12.5, fontWeight: FontWeight.w700)),
+            value: (ov['solidPanels'] as bool?) ?? _extraSolidPanels,
+            onChanged: (v) {
+              setState(() => ov['solidPanels'] = v);
+              _saveWidgetOverride(widgetKey, silent: true);
+            },
+          ),
+          const SizedBox(height: 8),
+          Text('Готовый фон (25 стилей)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.muted)),
           const SizedBox(height: 8),
           SizedBox(
             height: 76,
@@ -1550,7 +1619,7 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
           ),
         ),
         const SizedBox(height: 16),
-        Text('Готовый фон (15 стилей)', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.muted)),
+        Text('Готовый фон (25 стилей)', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.muted)),
         const SizedBox(height: 8),
         SizedBox(
           height: 80,
@@ -1688,12 +1757,55 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
           max: 36,
           onChanged: (v) => setState(() => _extraCorner = v.round()),
         ),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () async {
+                  final picked = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1280, imageQuality: 90);
+                  if (picked != null && mounted) {
+                    setState(() => _extraCustomPhoto = picked.path);
+                    await _saveExtraPrefs();
+                  }
+                },
+                icon: const Icon(Icons.photo_library_outlined, size: 18),
+                label: Text(_extraCustomPhoto.isEmpty ? 'Своё фото на фон' : 'Сменить фото'),
+              ),
+            ),
+            if (_extraCustomPhoto.isNotEmpty) ...[
+              const SizedBox(width: 8),
+              IconButton(
+                tooltip: 'Убрать фото',
+                onPressed: () async {
+                  setState(() => _extraCustomPhoto = '');
+                  await _saveExtraPrefs();
+                },
+                icon: Icon(Icons.close_rounded, color: p.muted),
+              ),
+            ],
+          ],
+        ),
+        const SizedBox(height: 6),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          title: Text('Матовое стекло (на все виджеты)', style: TextStyle(color: p.onBg, fontSize: 13.5, fontWeight: FontWeight.w700)),
-          subtitle: Text('Мягкая матовая текстура, блик и верхняя грань стекла', style: TextStyle(color: p.muted, fontSize: 11.5)),
+          title: Text('Жидкое стекло (двойной 1 px блик)', style: TextStyle(color: p.onBg, fontSize: 13.5, fontWeight: FontWeight.w700)),
+          subtitle: Text('Мягкая матовая текстура и двойная грань стекла без живого блюра', style: TextStyle(color: p.muted, fontSize: 11.5)),
           value: _extraFrosted,
           onChanged: (v) => setState(() => _extraFrosted = v),
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text('Edge Light (светящаяся кромка)', style: TextStyle(color: p.onBg, fontSize: 13.5, fontWeight: FontWeight.w700)),
+          subtitle: Text('Адаптивная акцентная обводка по краям виджета', style: TextStyle(color: p.muted, fontSize: 11.5)),
+          value: _extraEdgeLight,
+          onChanged: (v) => setState(() => _extraEdgeLight = v),
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text('Сплошные панели', style: TextStyle(color: p.onBg, fontSize: 13.5, fontWeight: FontWeight.w700)),
+          subtitle: Text('Строгий однотонный фон без стекла и картинок', style: TextStyle(color: p.muted, fontSize: 11.5)),
+          value: _extraSolidPanels,
+          onChanged: (v) => setState(() => _extraSolidPanels = v),
         ),
         const SizedBox(height: 8),
         SizedBox(

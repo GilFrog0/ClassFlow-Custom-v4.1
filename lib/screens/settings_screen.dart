@@ -27,7 +27,6 @@ class SettingsScreen extends StatefulWidget {
   final ValueChanged<List<BellSlot>> onApplyBells;
   final VoidCallback onOpenThemes;
   final VoidCallback onOpenWidgets;
-  final VoidCallback onOpenKeyboard;
   final VoidCallback onResetAll;
 
   const SettingsScreen({
@@ -40,7 +39,6 @@ class SettingsScreen extends StatefulWidget {
     required this.onApplyBells,
     required this.onOpenThemes,
     required this.onOpenWidgets,
-    required this.onOpenKeyboard,
     required this.onResetAll,
   });
 
@@ -474,13 +472,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
             kk: 'Стиль (${ts.widgetStyle.label}), өлшем, мөлдірлік',
             uk: 'Стиль (${ts.widgetStyle.label}), розмір, прозорість'),
         widget.onOpenWidgets,
-      ),
-      (
-        Icons.keyboard_rounded,
-        l.t('Клавиатура ClassFlow', 'ClassFlow Keyboard'),
-        l.t('Темы, снег/листья/дождь, буфер, жесты',
-            'Themes, snow/leaves/rain, clipboard, gestures'),
-        widget.onOpenKeyboard,
       ),
       (
         Icons.app_shortcut_outlined,
