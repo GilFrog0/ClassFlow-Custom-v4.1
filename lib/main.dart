@@ -401,7 +401,7 @@ class _ClassFlowAppState extends State<ClassFlowApp>
         return MaterialApp(
           navigatorKey: _navKey,
           scaffoldMessengerKey: _messengerKey,
-          title: settings.appTitle.isEmpty ? 'ClassFlow' : settings.appTitle,
+          title: settings.appTitle.isEmpty ? 'cat_widgets V4.9.1.1' : settings.appTitle,
           debugShowCheckedModeBanner: false,
           theme: theme,
           builder: (context, child) {

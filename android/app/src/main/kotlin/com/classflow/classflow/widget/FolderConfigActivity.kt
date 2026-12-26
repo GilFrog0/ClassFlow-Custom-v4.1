@@ -10,12 +10,14 @@ import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.BaseAdapter
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -114,38 +116,84 @@ class FolderConfigActivity : Activity() {
         }
         body.addView(titleInput, lpMatchWrap(bottom = 10))
 
-        // Background style strip (none + 15 gallery styles)
-        body.addView(sectionLabel("Фон карточки (15 стилей)"))
+        // Background style strip with visual mini-previews (none + 25 gallery styles)
+        body.addView(sectionLabel("Фон карточки (${WidgetStyleGallery.styles.size} стилей)"))
         val bgScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
         val bgRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val bgChoices = listOf("none" to "Цвет") + WidgetStyleGallery.styles.map { it.key to it.title }
-        val bgButtons = mutableListOf<Button>()
-        fun refreshBgButtons() {
+        val bgCards = mutableListOf<FrameLayout>()
+
+        fun borderCard(active: Boolean): GradientDrawable = GradientDrawable().apply {
+            setColor(Color.TRANSPARENT)
+            cornerRadius = 12f * resources.displayMetrics.density
+            setStroke(
+                dp(if (active) 2 else 1),
+                if (active) Color.parseColor("#60A5FA") else Color.parseColor("#38FFFFFF")
+            )
+        }
+
+        fun refreshBgCards() {
             bgChoices.forEachIndexed { idx, (key, _) ->
-                val active = bgStyle == key
-                bgButtons[idx].background = cardBg(if (active) "#3B82F6" else "#202126", 12f)
-                bgButtons[idx].setTextColor(Color.WHITE)
+                bgCards[idx].foreground = borderCard(bgStyle == key)
             }
         }
+
         for ((key, label) in bgChoices) {
-            val btn = Button(this).apply {
-                text = label
-                isAllCaps = false
-                textSize = 11.5f
-                setPadding(dp(10), dp(4), dp(10), dp(4))
+            val card = FrameLayout(this).apply {
+                background = cardBg("#1E222B", 12f)
+                clipToOutline = true
+                isClickable = true
+                isFocusable = true
                 setOnClickListener {
                     bgStyle = key
-                    refreshBgButtons()
+                    refreshBgCards()
                 }
             }
-            bgButtons.add(btn)
-            bgRow.addView(btn, LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, dp(34)
-            ).apply { rightMargin = dp(6) })
+            val resId = WidgetStyleGallery.drawableFor(key)
+            if (resId != null) {
+                val thumb = ImageView(this).apply {
+                    scaleType = ImageView.ScaleType.CENTER_CROP
+                    setImageResource(resId)
+                }
+                card.addView(
+                    thumb,
+                    FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT
+                    )
+                )
+            }
+            val caption = TextView(this).apply {
+                text = label
+                textSize = 9.5f
+                maxLines = 2
+                gravity = Gravity.CENTER
+                setTextColor(Color.WHITE)
+                typeface = Typeface.DEFAULT_BOLD
+                setPadding(dp(4), dp(3), dp(4), dp(4))
+                background = GradientDrawable().apply {
+                    setColor(Color.parseColor("#9E000000"))
+                    val r = 12f * resources.displayMetrics.density
+                    cornerRadii = floatArrayOf(0f, 0f, 0f, 0f, r, r, r, r)
+                }
+            }
+            card.addView(
+                caption,
+                FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    Gravity.BOTTOM
+                )
+            )
+            bgCards.add(card)
+            bgRow.addView(
+                card,
+                LinearLayout.LayoutParams(dp(86), dp(68)).apply { rightMargin = dp(8) }
+            )
         }
-        refreshBgButtons()
+        refreshBgCards()
         bgScroll.addView(bgRow)
-        body.addView(bgScroll, lpMatchWrap(bottom = 10))
+        body.addView(bgScroll, lpMatchWrap(bottom = 12))
 
         // Icon shape & sort
         body.addView(sectionLabel("Форма иконок в окне папки"))
@@ -231,7 +279,7 @@ class FolderConfigActivity : Activity() {
         refreshGridButtons()
         body.addView(gridRow, lpMatchWrap(bottom = 12))
 
-        // App search + list
+        // App search + independently scrollable list (fixes ScrollView intercept bug)
         countText = TextView(this).apply {
             text = "Выбрано приложений: ${selectedPackages.size}"
             setTextColor(Color.parseColor("#93C5FD"))
@@ -265,10 +313,20 @@ class FolderConfigActivity : Activity() {
         val listView = ListView(this).apply {
             divider = null
             dividerHeight = dp(4)
+            isNestedScrollingEnabled = true
+            setOnTouchListener { v, event ->
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE ->
+                        v.parent?.requestDisallowInterceptTouchEvent(true)
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL ->
+                        v.parent?.requestDisallowInterceptTouchEvent(false)
+                }
+                false
+            }
         }
         adapter = AppListAdapter()
         listView.adapter = adapter
-        body.addView(listView, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(280)))
+        body.addView(listView, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(360)))
 
         scroll.addView(body)
         root.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
