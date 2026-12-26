@@ -235,7 +235,7 @@ class _QrPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     canvas.drawRect(Offset.zero & size, Paint()..color = bg);
     final n = matrix.length;
-    final quiet = 2;
+    const quiet = 2;
     final cell = size.width / (n + quiet * 2);
     final paint = Paint()..color = fg;
     for (var r = 0; r < n; r++) {
