@@ -148,7 +148,7 @@ class _HubHomeScreenState extends State<HubHomeScreen> {
           children: [
             HoloCard(
               borderRadius: 28,
-              accent: p.primary,
+              accent: p.accent,
               child: Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(24),
@@ -197,7 +197,7 @@ class _HubHomeScreenState extends State<HubHomeScreen> {
                     const SizedBox(height: 18),
                     Row(
                       children: [
-                        _MiniTag(label: _secretUnlocked ? '7-TAP ★' : 'LIQUID GLASS', accent: p.primary),
+                        _MiniTag(label: _secretUnlocked ? '7-TAP ★' : 'LIQUID GLASS', accent: p.accent),
                         const SizedBox(width: 8),
                         const _MiniTag(label: '13 ИГР', accent: Color(0xFF10B981)),
                         const SizedBox(width: 8),
