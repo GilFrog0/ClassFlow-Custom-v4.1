@@ -1072,21 +1072,35 @@ class _ModsScreenState extends State<ModsScreen> {
                             PopupMenuButton<String>(
                               icon: Icon(Icons.more_vert_rounded,
                                   color: p.muted, size: 20),
-                              onSelected: (act) {
+                              onSelected: (act) async {
                                 if (act == 'edit') _openConstructor(mod);
                                 if (act == 'copy') _duplicateMod(mod);
                                 if (act == 'export') _exportMod(mod);
                                 if (act == 'delete') _removeMod(mod);
+if (act.startsWith('pin_')) {
+  final size = act.substring(4);
+  if (!_enabled.contains(mod.id)) {
+    setState(() => _enabled.add(mod.id));
+    await _save();
+    await _applyMod(mod, enable: true, allowRedirect: false);
+  }
+  await _channel.invokeMethod<bool>('pinWidget', {'size': size});
+}
                               },
-                              itemBuilder: (_) => const [
-                                PopupMenuItem(
+                              itemBuilder: (_) => [
+if (mod.targetWidget == 'custom' || mod.raw.containsKey('customWidget')) ...[
+  const PopupMenuItem(value: 'pin_custom2x2', child: Text('На экран (2×2)')),
+  const PopupMenuItem(value: 'pin_custom4x1', child: Text('На экран (4×1)')),
+  const PopupMenuItem(value: 'pin_custom4x2', child: Text('На экран (4×2)')),
+],
+                                const PopupMenuItem(
                                     value: 'edit', child: Text('Настроить')),
-                                PopupMenuItem(
+                                const PopupMenuItem(
                                     value: 'copy', child: Text('Дублировать')),
-                                PopupMenuItem(
+                                const PopupMenuItem(
                                     value: 'export',
                                     child: Text('Экспорт .json')),
-                                PopupMenuItem(
+                                const PopupMenuItem(
                                     value: 'delete', child: Text('Удалить')),
                               ],
                             ),
