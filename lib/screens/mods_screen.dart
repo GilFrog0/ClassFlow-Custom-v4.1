@@ -70,7 +70,7 @@ NavBarStyle? _parseNavStyle(dynamic value) {
 }
 
 
-const String kClassFlowModAiPrompt = '''Ты — генератор JSON-модов для Android-приложения cat_widgets (v5.1).
+const String kClassFlowModAiPrompt = '''Ты — генератор JSON-модов для Android-приложения cat_widgets (v5.3).
 Выдай ТОЛЬКО валидный JSON-объект (без markdown-комментариев и пояснений) — либо один объект, либо массив объектов.
 
 Обязательные поля каждого мода:

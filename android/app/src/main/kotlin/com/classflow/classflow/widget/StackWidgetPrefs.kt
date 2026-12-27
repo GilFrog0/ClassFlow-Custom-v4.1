@@ -4,8 +4,8 @@ import android.content.Context
 
 /**
  * Persistence layer for the extensible cat_widgets Stack Widget.
- * Stores global stack configuration plus per-appWidgetId active card index
- * so widgets restore their exact card after process restarts or BOOT_COMPLETED.
+ * Stores global stack configuration plus per-appWidgetId active card index and
+ * ViewFlipper slot (0/1) so widgets animate cleanly and restore across reboots.
  */
 object StackWidgetPrefs {
     private const val PREFS = "cat_widgets_stack"
@@ -94,9 +94,22 @@ object StackWidgetPrefs {
             .apply()
     }
 
+    fun getSlot(context: Context, widgetId: Int): Int {
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getInt("slot_$widgetId", 0)
+            .coerceIn(0, 1)
+    }
+
+    fun setSlot(context: Context, widgetId: Int, slot: Int) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putInt("slot_$widgetId", slot.coerceIn(0, 1))
+            .apply()
+    }
+
     fun clearIndex(context: Context, widgetId: Int) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .remove("idx_$widgetId")
+            .remove("slot_$widgetId")
             .apply()
     }
 }

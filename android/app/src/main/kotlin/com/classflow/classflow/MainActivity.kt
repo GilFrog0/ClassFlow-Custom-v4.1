@@ -376,6 +376,8 @@ class MainActivity : FlutterActivity() {
                         }
                         ExtraWidgetsUpdater.updateAll(this)
                         UtilityWidgetsUpdater.updateAll(this)
+                        SplitFolderUpdater.updateAll(this)
+                        FolderWidgetUpdater.updateAll(this)
                         MusicWidgetHelper.updateAll(this)
                         WidgetUpdater.updateAll(this)
                         result.success(true)

@@ -52,33 +52,41 @@ object FolderWidgetUpdater {
     fun updateOne(context: Context, mgr: AppWidgetManager, appWidgetId: Int) {
         val cfg = FolderStore.load(context, appWidgetId)
         val look = WidgetEngine.loadLook(context)
-        val extra = ExtraWidgetPrefs.load(context)
+        val extra = ExtraWidgetPrefs.loadFor(context, "folder")
         val rv = RemoteViews(context.packageName, R.layout.widget_folder_container)
 
         val opts = mgr.getAppWidgetOptions(appWidgetId)
         val wDp = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 180).coerceAtLeast(110).toFloat()
         val hDp = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 180).coerceAtLeast(110).toFloat()
-        val alpha255 = ((cfg.alphaPercent.coerceIn(0, 100) * 255) / 100)
-        val borderAlpha255 = ((cfg.strokeAlpha.coerceIn(0, 100) * 255) / 100)
+        val effectiveAlphaPct = (if (extra.isCustomOverride) extra.alphaPercent else cfg.alphaPercent).coerceIn(0, 100)
+        val effectiveBorderPct = (if (extra.isCustomOverride) extra.borderAlphaPercent else cfg.strokeAlpha).coerceIn(0, 100)
+        val effectiveBgColor = if (extra.isCustomOverride) extra.bgColor else cfg.bgColor
+        val effectiveCorner = (if (extra.isCustomOverride) extra.cornerDp else cfg.cornerDp).coerceIn(0, 44)
+        val alpha255 = (effectiveAlphaPct * 255) / 100
+        val borderAlpha255 = (effectiveBorderPct * 255) / 100
 
         val fallbackBg = Color.argb(
             alpha255,
-            Color.red(cfg.bgColor),
-            Color.green(cfg.bgColor),
-            Color.blue(cfg.bgColor)
+            Color.red(effectiveBgColor),
+            Color.green(effectiveBgColor),
+            Color.blue(effectiveBgColor)
         )
         val borderCol = Color.argb(borderAlpha255, 255, 255, 255)
-        val effectiveStyle = if (cfg.bgStyle != "none" && cfg.bgStyle.isNotBlank()) cfg.bgStyle else extra.bgStyle
+        val effectiveStyle = when {
+            extra.isCustomOverride -> extra.bgStyle
+            cfg.bgStyle != "none" && cfg.bgStyle.isNotBlank() -> cfg.bgStyle
+            else -> extra.bgStyle
+        }
 
         val bgBmp = WidgetStyleGallery.render(
             context = context,
             bgStyle = effectiveStyle,
             widthDp = wDp,
             heightDp = hDp,
-            cornerDp = cfg.cornerDp.coerceIn(0, 44),
+            cornerDp = effectiveCorner,
             fallbackBgColor = fallbackBg,
             borderColor = borderCol,
-            alphaPercent = cfg.alphaPercent,
+            alphaPercent = effectiveAlphaPct,
             frosted = extra.frostedGlass,
             customPhotoPath = extra.customPhotoPath,
             edgeLight = extra.edgeLight,

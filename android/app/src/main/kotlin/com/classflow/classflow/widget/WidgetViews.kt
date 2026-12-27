@@ -219,52 +219,40 @@ object WidgetViews {
         val chip: String
         val title: String
         val caption: String
-        val colorA: Int
-        val colorB: Int
         when (state.phase) {
             WidgetPhase.BEFORE -> {
                 chip = tr(lang, "Ожидание", "Waiting", "Күту", "Очікування")
                 title = state.next?.subject ?: tr(lang, "Скоро урок", "Soon", "Жақында сабақ", "Скоро урок")
                 caption = tr(lang, "до начала урока", "until class starts", "сабақ басталғанша", "до початку уроку")
-                colorA = look.beforeA
-                colorB = look.beforeB
             }
             WidgetPhase.LESSON -> {
                 val num = state.current?.number ?: ""
                 chip = tr(lang, "Урок $num", "Lesson $num", "$num-сабақ", "Урок $num")
                 title = state.current?.subject ?: ""
                 caption = tr(lang, "до конца урока", "until class ends", "сабақ соңына дейін", "до кінця уроку")
-                colorA = look.lessonA
-                colorB = look.lessonB
             }
             WidgetPhase.BREAK -> {
                 chip = tr(lang, "Перемена", "Break", "Үзіліс", "Перерва")
                 title = tr(lang, "Перемена", "Break", "Үзіліс", "Перерва")
                 caption = tr(lang, "до конца перемены", "until break ends", "үзіліс соңына дейін", "до кінця перерви")
-                colorA = look.breakA
-                colorB = look.breakB
             }
             WidgetPhase.DONE -> {
                 chip = tr(lang, "Завершено", "Done", "Аяқталды", "Завершено")
                 title = tr(lang, "Уроки закончились", "Classes are over", "Сабақтар аяқталды", "Уроки закінчилися")
                 caption = tr(lang, "На сегодня всё", "All done today", "Бүгінге болды", "На сьогодні все")
-                colorA = look.idleA
-                colorB = look.idleB
             }
             WidgetPhase.NO_LESSONS -> {
                 chip = tr(lang, "Свободно", "Free", "Бос", "Вільно")
                 title = tr(lang, "Сегодня уроков нет", "No classes today", "Бүгін сабақ жоқ", "Сьогодні уроків немає")
                 caption = tr(lang, "Можно отдыхать", "Enjoy your day", "Демалуға болады", "Можна відпочивати")
-                colorA = look.idleA
-                colorB = look.idleB
             }
         }
 
-        // Unified v5.1 rendering engine: School widgets obey ExtraWidgetPrefs + WidgetStyleGallery
+        // Unified v5.3 rendering engine: School widgets obey ExtraWidgetPrefs + preserve chipRes/family
         val schoolCfg = ExtraWidgetPrefs.loadFor(context, "school")
         ExtraWidgetPrefs.applyBg(context, v, schoolCfg, dims.widthDp, dims.heightDp)
 
-        val styled = look.style != NativeWidgetStyle.CLASSIC && !schoolCfg.isCustomOverride
+        val styled = look.style != NativeWidgetStyle.CLASSIC
         val spec = StyleSpecs.of(look.style).recolored(look.customText)
 
         val primaryColor = schoolCfg.textColor
@@ -415,19 +403,24 @@ object WidgetViews {
 
         fun vis(on: Boolean): Int = if (on) View.VISIBLE else View.GONE
 
+        val primaryCol = if (schoolCfg.isCustomOverride) schoolCfg.textColor else spec.text
+        val subCol = if (schoolCfg.isCustomOverride) (schoolCfg.textColor and 0x00FFFFFF) or (0xCC shl 24) else spec.sub
+        val titleCol = if (schoolCfg.isCustomOverride) schoolCfg.accentColor else spec.title
+        val clockCol = if (schoolCfg.isCustomOverride) schoolCfg.textColor else spec.clock
+
         size(R.id.w_date, 12f)
-        v.setTextColor(R.id.w_date, spec.sub)
+        v.setTextColor(R.id.w_date, subCol)
         text(v, R.id.w_date, m.date, family)
 
         val clocks = intArrayOf(R.id.w_clock, R.id.w_clock_mono, R.id.w_clock_serif)
         for (i in clocks.indices) {
             v.setViewVisibility(clocks[i], vis(i == spec.clockFace))
             size(clocks[i], 36f)
-            v.setTextColor(clocks[i], spec.clock)
+            v.setTextColor(clocks[i], clockCol)
         }
 
         size(R.id.w_title, 15f)
-        v.setTextColor(R.id.w_title, spec.title)
+        v.setTextColor(R.id.w_title, titleCol)
         text(v, R.id.w_title, m.title, family)
         v.setInt(R.id.w_title, "setBackgroundResource", spec.chipRes)
         val ph = if (spec.chipRes != 0) (10f * density).toInt() else 0
@@ -436,22 +429,22 @@ object WidgetViews {
 
         v.setViewVisibility(R.id.w_remain_row, vis(spec.leftRemain && timer))
         size(R.id.w_caption, 12f)
-        v.setTextColor(R.id.w_caption, spec.sub)
+        v.setTextColor(R.id.w_caption, subCol)
         text(v, R.id.w_caption, m.remainLabel, family)
         countdown(v, R.id.w_chrono, secs)
         size(R.id.w_chrono, 14f)
-        v.setTextColor(R.id.w_chrono, spec.text)
+        v.setTextColor(R.id.w_chrono, primaryCol)
 
         v.setViewVisibility(R.id.w_bottom_row, vis(spec.bottomRow))
         v.setViewVisibility(R.id.w_bottom_remain, vis(spec.bottomRow && timer))
         size(R.id.w_b_caption, 12f)
-        v.setTextColor(R.id.w_b_caption, spec.sub)
+        v.setTextColor(R.id.w_b_caption, subCol)
         text(v, R.id.w_b_caption, m.remainLabel, family)
         countdown(v, R.id.w_b_chrono, secs)
         size(R.id.w_b_chrono, 14f)
-        v.setTextColor(R.id.w_b_chrono, spec.text)
+        v.setTextColor(R.id.w_b_chrono, primaryCol)
         size(R.id.w_next_line, 12f)
-        v.setTextColor(R.id.w_next_line, spec.text)
+        v.setTextColor(R.id.w_next_line, primaryCol)
         text(
             v,
             R.id.w_next_line,
@@ -461,27 +454,27 @@ object WidgetViews {
 
         v.setViewVisibility(R.id.w_next_card, vis(rightKind == RightKind.NEXT))
         size(R.id.w_next_label, 11f)
-        v.setTextColor(R.id.w_next_label, spec.sub)
+        v.setTextColor(R.id.w_next_label, subCol)
         text(v, R.id.w_next_label, m.nextLabel, family)
         size(R.id.w_next_title, 16f)
-        v.setTextColor(R.id.w_next_title, spec.text)
+        v.setTextColor(R.id.w_next_title, primaryCol)
         text(v, R.id.w_next_title, m.nextTitle, family)
         size(R.id.w_next_when, 15f)
-        v.setTextColor(R.id.w_next_when, spec.text)
+        v.setTextColor(R.id.w_next_when, primaryCol)
         text(v, R.id.w_next_when, if (m.nextWhen.isEmpty()) "" else "${m.nextWhen}  ›", family)
 
         v.setViewVisibility(R.id.w_remain_card, vis(rightKind == RightKind.REMAIN))
         size(R.id.w_rc_label, 11f)
-        v.setTextColor(R.id.w_rc_label, spec.sub)
+        v.setTextColor(R.id.w_rc_label, subCol)
         text(v, R.id.w_rc_label, m.remainLabel.trimEnd(':'), family)
         countdown(v, R.id.w_rc_chrono, secs)
         size(R.id.w_rc_chrono, 22f)
-        v.setTextColor(R.id.w_rc_chrono, spec.text)
+        v.setTextColor(R.id.w_rc_chrono, primaryCol)
 
         v.setViewVisibility(R.id.w_remain_low, vis(rightKind == RightKind.REMAIN_LOW))
         countdown(v, R.id.w_rl_chrono, secs)
         size(R.id.w_rl_chrono, 20f)
-        v.setTextColor(R.id.w_rl_chrono, spec.text)
+        v.setTextColor(R.id.w_rl_chrono, primaryCol)
 
         v.setOnClickPendingIntent(R.id.w_root, openApp(context))
         return v

@@ -27,6 +27,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Calendar
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -222,15 +223,27 @@ class WidgetBatteryRings4x1 : AppWidgetProvider() {
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
         when (intent.action) {
-            "android.bluetooth.device.action.BATTERY_LEVEL_CHANGED",
+            "android.bluetooth.device.action.BATTERY_LEVEL_CHANGED" -> {
+                val lvl = intent.getIntExtra("android.bluetooth.device.extra.BATTERY_LEVEL", -1)
+                if (lvl in 0..100) cachedBtBattery = lvl
+                updateAll(context)
+            }
+            "android.bluetooth.device.action.ACL_DISCONNECTED" -> {
+                cachedBtBattery = null
+                updateAll(context)
+            }
             "android.bluetooth.device.action.ACL_CONNECTED",
-            "android.bluetooth.device.action.ACL_DISCONNECTED",
+            "android.bluetooth.adapter.action.CONNECTION_STATE_CHANGED",
+            "android.bluetooth.headset.profile.action.CONNECTION_STATE_CHANGED",
             Intent.ACTION_POWER_CONNECTED,
             Intent.ACTION_POWER_DISCONNECTED -> updateAll(context)
         }
     }
 
     companion object {
+        @Volatile
+        private var cachedBtBattery: Int? = null
+
         fun updateAll(context: Context) {
             try {
                 val mgr = AppWidgetManager.getInstance(context)
@@ -280,24 +293,28 @@ class WidgetBatteryRings4x1 : AppWidgetProvider() {
                 if (!adapter.isEnabled) return null
                 @Suppress("MissingPermission")
                 val bonded = adapter.bondedDevices ?: return null
-                var fallbackBattery: Int? = null
+                var anyConnected = false
                 for (d in bonded) {
                     val connected = try {
                         d.javaClass.getMethod("isConnected").invoke(d) as? Boolean ?: false
                     } catch (_: Throwable) {
                         false
                     }
+                    if (!connected) continue
+                    anyConnected = true
                     val v = try {
                         d.javaClass.getMethod("getBatteryLevel").invoke(d) as? Int ?: -1
                     } catch (_: Throwable) {
                         -1
                     }
                     if (v in 0..100) {
-                        if (connected) return v
-                        if (fallbackBattery == null) fallbackBattery = v
+                        cachedBtBattery = v
+                        return v
                     }
                 }
-                fallbackBattery
+                if (anyConnected) return cachedBtBattery
+                cachedBtBattery = null
+                null
             } catch (_: Throwable) {
                 null
             }
@@ -305,7 +322,7 @@ class WidgetBatteryRings4x1 : AppWidgetProvider() {
 
         /**
          * Renders phone + Bluetooth battery rings inside a 640x160 ARGB_8888 canvas.
-         * Geometry keeps safe left/right margins (cx=108 / cx=404, r=46) so the
+         * Geometry keeps safe left/right margins (cx=108 / cx=396, r=46) so the
          * "Bluetooth" label never clips against the rounded right edge on HyperOS 4.
          */
         private fun renderRings(phonePct: Int, charging: Boolean, btPct: Int?, accent: Int, textCol: Int): Bitmap {
@@ -510,20 +527,26 @@ class WidgetSleepTimer2x1 : AppWidgetProvider() {
 class WidgetWeatherAqi2x2 : AppWidgetProvider() {
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
-        if (intent.action == ACTION_REFRESH) {
-            val mgr = AppWidgetManager.getInstance(context)
-            val ids = mgr.getAppWidgetIds(ComponentName(context, WidgetWeatherAqi2x2::class.java))
-            fetchAsync(context, mgr, ids)
+        val act = intent.action ?: return
+        if (act == ACTION_REFRESH || act == AppWidgetManager.ACTION_APPWIDGET_UPDATE) {
+            val appCtx = context.applicationContext
+            val mgr = AppWidgetManager.getInstance(appCtx)
+            val ids = mgr.getAppWidgetIds(ComponentName(appCtx, WidgetWeatherAqi2x2::class.java))
+            if (ids.isEmpty()) return
+            val pending = try { goAsync() } catch (_: Throwable) { null }
+            fetchAsync(appCtx, mgr, ids) {
+                try { pending?.finish() } catch (_: Exception) {}
+            }
         }
     }
 
     override fun onUpdate(context: Context, mgr: AppWidgetManager, ids: IntArray) {
         update(context, mgr, ids)
-        fetchAsync(context, mgr, ids)
     }
 
     companion object {
         const val ACTION_REFRESH = "com.classflow.classflow.WEATHER_REFRESH"
+        private val weatherRunning = AtomicBoolean(false)
 
         fun update(context: Context, mgr: AppWidgetManager, ids: IntArray) {
             val cfg = ExtraWidgetPrefs.loadFor(context, "weather")
@@ -534,7 +557,10 @@ class WidgetWeatherAqi2x2 : AppWidgetProvider() {
             val status = p.getString("status", custom.weatherCity) ?: custom.weatherCity
             val refreshPi = PendingIntent.getBroadcast(
                 context, 7108,
-                Intent(context, WidgetWeatherAqi2x2::class.java).apply { action = ACTION_REFRESH },
+                Intent(context, WidgetWeatherAqi2x2::class.java).apply {
+                    setPackage(context.packageName)
+                    action = ACTION_REFRESH
+                },
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             for (id in ids) {
@@ -552,48 +578,69 @@ class WidgetWeatherAqi2x2 : AppWidgetProvider() {
         }
 
         fun onRefreshNow(context: Context, mgr: AppWidgetManager, ids: IntArray) {
-            fetchAsync(context, mgr, ids)
+            fetchAsync(context.applicationContext, mgr, ids, null)
         }
 
-        private fun fetchAsync(context: Context, mgr: AppWidgetManager, ids: IntArray) {
-            Thread {
-                try {
+        private fun fetchAsync(context: Context, mgr: AppWidgetManager, ids: IntArray, onDone: (() -> Unit)?) {
+            if (!weatherRunning.compareAndSet(false, true)) {
+                onDone?.invoke()
+                return
+            }
+            try {
+                Thread {
+                    try {
                     val custom = WidgetCustomPrefs.load(context)
                     val lat = String.format(Locale.US, "%.4f", custom.weatherLat)
                     val lon = String.format(Locale.US, "%.4f", custom.weatherLon)
-                    val wUrl = URL("https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current=temperature_2m")
-                    val connW = (wUrl.openConnection() as HttpURLConnection).apply {
-                        connectTimeout = 5000
-                        readTimeout = 5000
+                    var connW: HttpURLConnection? = null
+                    val tStr = try {
+                        val wUrl = URL("https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current=temperature_2m")
+                        connW = (wUrl.openConnection() as HttpURLConnection).apply {
+                            connectTimeout = 3500
+                            readTimeout = 3500
+                        }
+                        val wJson = JSONObject(connW.inputStream.bufferedReader().readText())
+                        val t = wJson.getJSONObject("current").getDouble("temperature_2m")
+                        String.format(Locale.US, "%+.0f°", t)
+                    } finally {
+                        try { connW?.disconnect() } catch (_: Exception) {}
                     }
-                    val wJson = JSONObject(connW.inputStream.bufferedReader().readText())
-                    connW.disconnect()
-                    val t = wJson.getJSONObject("current").getDouble("temperature_2m")
-                    val tStr = String.format(Locale.US, "%+.0f°", t)
 
                     var aqiStr = "AQI —"
+                    var connA: HttpURLConnection? = null
                     try {
                         val aUrl = URL("https://air-quality-api.open-meteo.com/v1/air-quality?latitude=$lat&longitude=$lon&current=european_aqi")
-                        val connA = (aUrl.openConnection() as HttpURLConnection).apply {
-                            connectTimeout = 5000
-                            readTimeout = 5000
+                        connA = (aUrl.openConnection() as HttpURLConnection).apply {
+                            connectTimeout = 3500
+                            readTimeout = 3500
                         }
                         val aJson = JSONObject(connA.inputStream.bufferedReader().readText())
-                        connA.disconnect()
                         val aqi = aJson.getJSONObject("current").getInt("european_aqi")
                         aqiStr = "AQI $aqi"
-                    } catch (_: Exception) {}
+                    } catch (_: Exception) {
+                    } finally {
+                        try { connA?.disconnect() } catch (_: Exception) {}
+                    }
 
                     context.getSharedPreferences("classflow_weather_aqi", Context.MODE_PRIVATE).edit()
                         .putString("temp", tStr)
                         .putString("aqi", aqiStr)
                         .putString("status", "${custom.weatherCity} · обн.")
                         .apply()
-                    update(context, mgr, ids)
+                    try {
+                        update(context, mgr, ids)
+                    } catch (_: Exception) {}
                 } catch (_: Exception) {
                     // keep cached values
-                }
-            }.start()
+                } finally {
+                        weatherRunning.set(false)
+                        onDone?.invoke()
+                    }
+                }.apply { name = "cat_widgets_weather" }.start()
+            } catch (_: Throwable) {
+                weatherRunning.set(false)
+                onDone?.invoke()
+            }
         }
     }
 }

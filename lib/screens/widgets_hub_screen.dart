@@ -207,9 +207,41 @@ const _kCategories = <_WidgetCategory>[
     ],
   ),
   _WidgetCategory(
+    id: 'stack',
+    title: 'СТЕК-ВИДЖЕТ',
+    sizesSummary: '4×2 · 4×1 · 2×2 · 9 карточек, Slide+Fade',
+    icon: Icons.layers_rounded,
+    variants: [
+      _WidgetVariant(
+        sizeLabel: '4×2',
+        title: 'СТЕК 4×2',
+        subtitle: 'Часы, Speedtest, Батарея, Температура, Школа и др. в одном виджете',
+        pinKey: 'stack4x2',
+        icon: Icons.layers_rounded,
+        aspectRatio: 2.0,
+      ),
+      _WidgetVariant(
+        sizeLabel: '4×1',
+        title: 'СТЕК 4×1',
+        subtitle: 'Компактная полоса с переключением карточек',
+        pinKey: 'stack4x1',
+        icon: Icons.view_stream_rounded,
+        aspectRatio: 3.6,
+      ),
+      _WidgetVariant(
+        sizeLabel: '2×2',
+        title: 'СТЕК 2×2',
+        subtitle: 'Квадратный стек карточек для HyperOS 4 и One UI 7',
+        pinKey: 'stack2x2',
+        icon: Icons.filter_none_rounded,
+        aspectRatio: 1.0,
+      ),
+    ],
+  ),
+  _WidgetCategory(
     id: 'speedtest',
     title: 'SPEEDTEST',
-    sizesSummary: '4×2 · Скорость, Ping и Jitter',
+    sizesSummary: '4×2 · 2×2 · 4×1 · Скорость, Ping и Jitter',
     icon: Icons.speed_rounded,
     variants: [
       _WidgetVariant(
@@ -219,6 +251,22 @@ const _kCategories = <_WidgetCategory>[
         pinKey: 'speedtest4x2',
         icon: Icons.speed_rounded,
         aspectRatio: 2.0,
+      ),
+      _WidgetVariant(
+        sizeLabel: '2×2',
+        title: 'SPEEDTEST 2×2',
+        subtitle: 'Компактный квадрат со скоростью и Ping',
+        pinKey: 'speedtest2x2',
+        icon: Icons.speed_rounded,
+        aspectRatio: 1.0,
+      ),
+      _WidgetVariant(
+        sizeLabel: '4×1',
+        title: 'SPEEDTEST 4×1',
+        subtitle: 'Узкая полоса DL / UL / Ping',
+        pinKey: 'speedtest4x1',
+        icon: Icons.speed_rounded,
+        aspectRatio: 3.6,
       ),
     ],
   ),
@@ -562,7 +610,7 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
         _dicePool = (cp['dicePool'] as String?) ?? _dicePool;
         _sleepDefaultMins = (cp['sleepDefaultMins'] as num?)?.toInt() ?? _sleepDefaultMins;
       }
-      for (final wk in ['stack', 'school', 'music', 'temp', 'system', 'speedtest', 'weather', 'progress', 'sun_moon', 'battery', 'dice', 'sleep', 'ai_pill']) {
+      for (final wk in ['folder', 'stack', 'school', 'music', 'temp', 'system', 'speedtest', 'weather', 'progress', 'sun_moon', 'battery', 'dice', 'sleep', 'ai_pill']) {
         final ov = await _channel.invokeMethod<Map<dynamic, dynamic>>('getWidgetStyleOverride', {'widgetKey': wk});
         if (ov != null && mounted) {
           _widgetOverrides[wk] = {

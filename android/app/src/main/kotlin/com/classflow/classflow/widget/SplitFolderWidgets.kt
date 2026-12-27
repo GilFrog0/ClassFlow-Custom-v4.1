@@ -13,6 +13,7 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.net.Uri
 import android.os.Bundle
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import com.classflow.classflow.R
@@ -72,29 +73,43 @@ object SplitFolderUpdater {
         defaultH: Float
     ) {
         val rootCfg = FolderStore.load(context, appWidgetId)
-        val extraCfg = ExtraWidgetPrefs.load(context)
+        val extraCfg = ExtraWidgetPrefs.loadFor(context, "folder")
         val rv = RemoteViews(context.packageName, layoutRes)
 
         val opts = mgr.getAppWidgetOptions(appWidgetId)
         val wDp = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, defaultW.toInt()).coerceAtLeast(110).toFloat()
         val hDp = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, defaultH.toInt()).coerceAtLeast(56).toFloat()
 
-        val bgStyle = if (rootCfg.bgStyle != "none") rootCfg.bgStyle else extraCfg.bgStyle
-        val bgColor = if (rootCfg.bgStyle != "none") rootCfg.bgColor else extraCfg.bgColor
-        val alphaPct = rootCfg.alphaPercent.coerceIn(18, 100)
+        val bgStyle = when {
+            extraCfg.isCustomOverride -> extraCfg.bgStyle
+            rootCfg.bgStyle != "none" -> rootCfg.bgStyle
+            else -> extraCfg.bgStyle
+        }
+        val bgColor = when {
+            extraCfg.isCustomOverride -> extraCfg.bgColor
+            rootCfg.bgStyle != "none" -> rootCfg.bgColor
+            else -> extraCfg.bgColor
+        }
+        val alphaPct = (if (extraCfg.isCustomOverride) extraCfg.alphaPercent else rootCfg.alphaPercent).coerceIn(18, 100)
         val alphaBg = Color.argb((alphaPct * 255) / 100, Color.red(bgColor), Color.green(bgColor), Color.blue(bgColor))
-        val strokeCol = Color.argb(((rootCfg.strokeAlpha.coerceIn(0, 100) * 255) / 100), 255, 255, 255)
+        val strokePct = (if (extraCfg.isCustomOverride) extraCfg.borderAlphaPercent else rootCfg.strokeAlpha).coerceIn(0, 100)
+        val strokeCol = Color.argb((strokePct * 255) / 100, 255, 255, 255)
 
+        val effectiveCorner = (if (extraCfg.isCustomOverride) extraCfg.cornerDp else rootCfg.cornerDp).coerceIn(0, 26)
         val bgBmp = WidgetStyleGallery.render(
             context = context,
             bgStyle = bgStyle,
             widthDp = wDp,
             heightDp = hDp,
-            cornerDp = rootCfg.cornerDp.coerceIn(10, 36),
+            cornerDp = effectiveCorner,
             fallbackBgColor = alphaBg,
             borderColor = strokeCol,
             alphaPercent = alphaPct,
-            frosted = extraCfg.frostedGlass
+            frosted = extraCfg.frostedGlass,
+            customPhotoPath = extraCfg.customPhotoPath,
+            edgeLight = extraCfg.edgeLight,
+            accentColor = extraCfg.accentColor,
+            solidPanels = extraCfg.solidPanels
         )
         rv.setImageViewBitmap(R.id.w_bg, bgBmp)
 
@@ -103,6 +118,7 @@ object SplitFolderUpdater {
         val iconIds = intArrayOf(R.id.sf_icon_0, R.id.sf_icon_1, R.id.sf_icon_2, R.id.sf_icon_3)
         val countIds = intArrayOf(R.id.sf_count_0, R.id.sf_count_1, R.id.sf_count_2, R.id.sf_count_3)
 
+        val sc = (extraCfg.textScalePercent / 100f).coerceIn(0.75f, 1.4f)
         val activeSlots = maxSlots.coerceIn(2, 4)
         for (slot in 0 until activeSlots) {
             val fid = FolderStore.slotFolderId(appWidgetId, slot)
@@ -115,10 +131,12 @@ object SplitFolderUpdater {
             val label = fCfg.title.ifBlank { defaultLabel }
             rv.setTextViewText(titleIds[slot], label)
             rv.setTextColor(titleIds[slot], extraCfg.textColor)
+            rv.setTextViewTextSize(titleIds[slot], TypedValue.COMPLEX_UNIT_SP, 11.5f * sc)
 
             val pkgs = FolderStore.orderedPackages(context, fCfg)
             rv.setTextViewText(countIds[slot], if (pkgs.isEmpty()) "+" else "${pkgs.size}")
-            rv.setTextColor(countIds[slot], Color.argb(185, Color.red(extraCfg.textColor), Color.green(extraCfg.textColor), Color.blue(extraCfg.textColor)))
+            rv.setTextColor(countIds[slot], extraCfg.accentColor)
+            rv.setTextViewTextSize(countIds[slot], TypedValue.COMPLEX_UNIT_SP, 10.5f * sc)
 
             val previewBmp = buildMiniPreview(context, pkgs, fCfg.iconShape)
             rv.setImageViewBitmap(iconIds[slot], previewBmp)
