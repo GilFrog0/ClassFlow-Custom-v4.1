@@ -14,14 +14,14 @@ jobs:
         with:
           ref: main
 
-      - name: Apply cat_widgets-v5.3-patch.zip
+      - name: Apply cat_widgets-v5.3-patch\ \(1\).zip
         run: |
-          if [ ! -f cat_widgets-v5.3-patch.zip ]; then
-            echo "cat_widgets-v5.3-patch.zip not found in repo root"
+          if [ ! -f cat_widgets-v5.3-patch\ \(1\).zip ]; then
+            echo "cat_widgets-v5.3-patch\ \(1\).zip not found in repo root"
             exit 1
           fi
-          unzip -o cat_widgets-v5.3-patch.zip -d .
-          rm -f cat_widgets-v5.3-patch.zip
+          unzip -o cat_widgets-v5.3-patch\ \(1\).zip -d .
+          rm -f cat_widgets-v5.3-patch\ \(1\).zip
 
       - name: Commit and push v5.3 changes
         run: |
