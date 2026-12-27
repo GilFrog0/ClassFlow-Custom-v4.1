@@ -504,6 +504,15 @@
             android:value="2" />
 
         <activity
+            android:name=".widget.CustomWidgetConfigActivity"
+            android:exported="true"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <activity
             android:name=".widget.StackConfigActivity"
             android:exported="true"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
@@ -786,6 +795,34 @@
                 <action android:name="com.classflow.classflow.STACK_JUMP" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_stack_2x2_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.WidgetCustom2x2"
+            android:exported="true"
+            android:label="Свой виджет 2×2">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_custom_2x2_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.WidgetCustom4x1"
+            android:exported="true"
+            android:label="Свой виджет 4×1">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_custom_4x1_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.WidgetCustom4x2"
+            android:exported="true"
+            android:label="Свой виджет 4×2">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_custom_4x2_info" />
         </receiver>
     </application>
 

@@ -69,6 +69,12 @@ import com.classflow.classflow.widget.StackConfigActivity
 import com.classflow.classflow.widget.WidgetStack4x2
 import com.classflow.classflow.widget.WidgetStack4x1
 import com.classflow.classflow.widget.WidgetStack2x2
+import com.classflow.classflow.widget.CustomWidgetPrefs
+import com.classflow.classflow.widget.CustomWidgetEngine
+import com.classflow.classflow.widget.CustomWidgetConfigActivity
+import com.classflow.classflow.widget.WidgetCustom2x2
+import com.classflow.classflow.widget.WidgetCustom4x1
+import com.classflow.classflow.widget.WidgetCustom4x2
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -165,6 +171,9 @@ class MainActivity : FlutterActivity() {
                             "stack4x2" -> WidgetStack4x2::class.java
                             "stack4x1" -> WidgetStack4x1::class.java
                             "stack2x2" -> WidgetStack2x2::class.java
+                            "custom2x2" -> WidgetCustom2x2::class.java
+                            "custom4x1" -> WidgetCustom4x1::class.java
+                            "custom4x2" -> WidgetCustom4x2::class.java
                             "clock2x2" -> WidgetClock2x2::class.java
                             "calendar2x2" -> WidgetCalendar2x2::class.java
                             "mascot2x2" -> WidgetMascot2x2::class.java
@@ -573,6 +582,7 @@ class MainActivity : FlutterActivity() {
                         val trans = call.argument<String>("transition") ?: StackWidgetPrefs.TRANS_SLIDE_FADE
                         StackWidgetPrefs.save(this, cards, mode, hide, loop, trans)
                         StackWidgetEngine.updateAll(this)
+            CustomWidgetEngine.updateAll(this)
                         result.success(true)
                     }
                     "getStackInstances" -> {
@@ -607,6 +617,91 @@ class MainActivity : FlutterActivity() {
                         val wid = call.argument<Int>("widgetId") ?: AppWidgetManager.INVALID_APPWIDGET_ID
                         if (wid > 0) {
                             val intent = Intent(this, StackConfigActivity::class.java).apply {
+                                putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, wid)
+                            }
+                            startActivity(intent)
+                            result.success(true)
+                        } else {
+                            result.success(false)
+                        }
+                    }
+                    "saveCustomWidgetMod" -> {
+                        try {
+                            val modId = call.argument<String>("id")?.trim().orEmpty()
+                            val modName = call.argument<String>("name")?.trim().orEmpty().ifEmpty { modId }
+                            if (modId.isEmpty()) {
+                                result.success(false)
+                            } else {
+                                val cfg = CustomWidgetPrefs.Config(
+                                    modId = modId,
+                                    title = call.argument<String>("title") ?: "",
+                                    text = call.argument<String>("text") ?: modName,
+                                    subtitle = call.argument<String>("subtitle") ?: "",
+                                    align = call.argument<String>("align") ?: CustomWidgetPrefs.ALIGN_CENTER,
+                                    textSp = (call.argument<Int>("textSp") ?: 22).coerceIn(12, 48),
+                                    bold = call.argument<Boolean>("bold") ?: true,
+                                    tapPackage = call.argument<String>("tapPackage") ?: "",
+                                    useCustomStyle = call.argument<Boolean>("useCustomStyle") ?: true,
+                                    bgStyle = call.argument<String>("bgStyle") ?: "none",
+                                    bgColor = call.argument<Int>("bgColor") ?: 0xFF131B2E.toInt(),
+                                    alphaPercent = (call.argument<Int>("alphaPercent") ?: 88).coerceIn(0, 100),
+                                    borderAlphaPercent = (call.argument<Int>("borderAlphaPercent") ?: 16).coerceIn(0, 100),
+                                    cornerDp = (call.argument<Int>("cornerDp") ?: 24).coerceIn(0, 36),
+                                    accentColor = call.argument<Int>("accentColor") ?: 0xFF60A5FA.toInt(),
+                                    textColor = call.argument<Int>("textColor") ?: 0xFFFFFFFF.toInt(),
+                                    frostedGlass = call.argument<Boolean>("frostedGlass") ?: true,
+                                    edgeLight = call.argument<Boolean>("edgeLight") ?: true,
+                                    solidPanels = call.argument<Boolean>("solidPanels") ?: false,
+                                    textScalePercent = (call.argument<Int>("textScalePercent") ?: 100).coerceIn(75, 140)
+                                )
+                                CustomWidgetPrefs.saveMod(this, CustomWidgetPrefs.ModEntry(modId, modName, cfg))
+                                CustomWidgetEngine.updateForModId(this, modId, cfg)
+                                result.success(true)
+                            }
+                        } catch (e: Exception) {
+                            result.success(false)
+                        }
+                    }
+                    "deleteCustomWidgetMod" -> {
+                        val modId = call.argument<String>("id")?.trim().orEmpty()
+                        if (modId.isNotEmpty()) {
+                            CustomWidgetPrefs.deleteMod(this, modId)
+                            result.success(true)
+                        } else {
+                            result.success(false)
+                        }
+                    }
+                    "getCustomWidgetInstances" -> {
+                        try {
+                            val mgr = AppWidgetManager.getInstance(this)
+                            val list = mutableListOf<Map<String, Any>>()
+                            val specs = listOf(
+                                Triple(WidgetCustom2x2::class.java, "2×2", "2x2"),
+                                Triple(WidgetCustom4x1::class.java, "4×1", "4x1"),
+                                Triple(WidgetCustom4x2::class.java, "4×2", "4x2")
+                            )
+                            for ((cls, label, _) in specs) {
+                                val ids = mgr.getAppWidgetIds(ComponentName(this, cls))
+                                for (id in ids) {
+                                    val c = CustomWidgetPrefs.loadFor(this, id)
+                                    list.add(mapOf(
+                                        "id" to id,
+                                        "size" to label,
+                                        "modId" to c.modId,
+                                        "text" to c.text,
+                                        "bgStyle" to c.bgStyle
+                                    ))
+                                }
+                            }
+                            result.success(list)
+                        } catch (e: Exception) {
+                            result.success(emptyList<Map<String, Any>>())
+                        }
+                    }
+                    "openCustomWidgetConfig" -> {
+                        val wid = call.argument<Int>("widgetId") ?: AppWidgetManager.INVALID_APPWIDGET_ID
+                        if (wid > 0) {
+                            val intent = Intent(this, CustomWidgetConfigActivity::class.java).apply {
                                 putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, wid)
                             }
                             startActivity(intent)

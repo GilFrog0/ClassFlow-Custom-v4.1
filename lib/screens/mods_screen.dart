@@ -70,7 +70,7 @@ NavBarStyle? _parseNavStyle(dynamic value) {
 }
 
 
-const String kClassFlowModAiPrompt = '''Ты — генератор JSON-модов для Android-приложения cat_widgets (v5.4).
+const String kClassFlowModAiPrompt = '''Ты — генератор JSON-модов для Android-приложения cat_widgets (v5.5).
 Выдай ТОЛЬКО валидный JSON-объект (без markdown-комментариев и пояснений) — либо один объект, либо массив объектов.
 
 Обязательные поля каждого мода:
@@ -117,6 +117,30 @@ const String kClassFlowModAiPrompt = '''Ты — генератор JSON-мод�
      "rimOpacity": 0.25,
      "showLabels": true
    }
+4) Новый простой виджет (2×2 / 4×1 / 4×2 — добавляется в библиотеку без пересборки APK!):
+   "targetWidget": "custom",
+   "customWidget": {
+     "title": "",
+     "text": "GilFrog",
+     "subtitle": "",
+     "align": "center",
+     "textSp": 24,
+     "bold": true,
+     "tapPackage": "",
+     "useCustomStyle": true,
+     "bgStyle": "liquid_glass",
+     "bgColor": "#131B2E",
+     "alphaPercent": 88,
+     "borderAlphaPercent": 16,
+     "cornerDp": 24,
+     "accentColor": "#60A5FA",
+     "textColor": "#FFFFFF",
+     "frostedGlass": true,
+     "edgeLight": true,
+     "solidPanels": false,
+     "textScalePercent": 100
+   }
+   (Поддерживаются динамические токены в title/text/subtitle: {time}, {date}, {day}, {battery}, {temp}; align: "left" | "center" | "right"; textSp: 12–48; cornerDp: 0–36; tapPackage: package name приложения или "" для открытия настроек виджета.)
 
 Доступные значения bgStyle (25 встроенных фонов или "none"):
 none, neon_cyber, liquid_glass, aurora, sakura_night, sunset, cosmic_nebula, winter_frost, emerald_glow, crimson_energy, obsidian_gold, lavender_mist, ocean_depth, carbon_stealth, amber_glow, mono_silver, indigo_silk, midnight_pine, rain_bokeh, glacial_glass, solar_eclipse, volcanic_basalt, burgundy_waves, arctic_ocean, biolum_mist, copper_dunes
@@ -299,6 +323,47 @@ class _ModsScreenState extends State<ModsScreen> {
               .clamp(75, 140),
         });
         applied.add('экстра-виджеты');
+      }
+    }
+
+    if (mod.targetWidget == 'custom' || raw.containsKey('customWidget')) {
+      final c = raw['customWidget'] is Map
+          ? Map<String, dynamic>.from(raw['customWidget'] as Map)
+          : styleMap;
+      if (enable) {
+        final cornerRaw = c['cornerDp'] ?? c['cornerRadiusDp'];
+        await _channel.invokeMethod<void>('saveCustomWidgetMod', {
+          'id': mod.id,
+          'name': mod.name,
+          'title': (c['title'] as String?) ?? '',
+          'text': (c['text'] as String?) ?? mod.name,
+          'subtitle': (c['subtitle'] as String?) ?? '',
+          'align': (c['align'] as String?) ?? 'center',
+          'textSp': ((c['textSp'] as num?)?.toInt() ?? 22).clamp(12, 48),
+          'bold': (c['bold'] as bool?) ?? true,
+          'tapPackage': (c['tapPackage'] as String?) ?? '',
+          'useCustomStyle': (c['useCustomStyle'] as bool?) ?? true,
+          'bgStyle': (c['bgStyle'] as String?) ?? 'none',
+          'bgColor':
+              _parseHexColor(c['bgColor'] ?? c['backgroundColor']) ?? 0xFF131B2E,
+          'alphaPercent': ((c['alphaPercent'] as num?)?.toInt() ?? 88).clamp(0, 100),
+          'borderAlphaPercent':
+              ((c['borderAlphaPercent'] as num?)?.toInt() ?? 16).clamp(0, 100),
+          'cornerDp': ((cornerRaw as num?)?.toInt() ?? 24).clamp(0, 36),
+          'accentColor': _parseHexColor(c['accentColor']) ?? 0xFF60A5FA,
+          'textColor': _parseHexColor(c['textColor']) ?? 0xFFFFFFFF,
+          'frostedGlass': (c['frostedGlass'] as bool?) ?? true,
+          'edgeLight': (c['edgeLight'] as bool?) ?? true,
+          'solidPanels': (c['solidPanels'] as bool?) ?? false,
+          'textScalePercent': ((c['textScalePercent'] as num?)?.toInt() ?? 100)
+              .clamp(75, 140),
+        });
+        applied.add('свой виджет');
+      } else {
+        await _channel.invokeMethod<void>('deleteCustomWidgetMod', {
+          'id': mod.id,
+        });
+        applied.add('удалён свой виджет');
       }
     }
 
@@ -934,6 +999,7 @@ class _ModsScreenState extends State<ModsScreen> {
                       final badge = switch (mod.targetWidget) {
                         'music4x1' => 'Яндекс Музыка 4×1',
                         'extra' => 'Экстра-виджеты',
+                        'custom' => 'Свой виджет',
                         _ => mod.raw['hotbar'] is Map ? 'Хотбар' : mod.category,
                       };
                       return Container(
