@@ -7,4 +7,5 @@
     android:targetCellWidth="4"
     android:targetCellHeight="1"
     android:updatePeriodMillis="1800000"
+    android:configure="com.classflow.classflow.widget.StackConfigActivity"
     android:widgetCategory="home_screen" />

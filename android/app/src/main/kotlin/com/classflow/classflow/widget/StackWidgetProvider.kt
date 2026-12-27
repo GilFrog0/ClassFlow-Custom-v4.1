@@ -44,7 +44,7 @@ object StackWidgetEngine {
             return
         }
         if (wid == AppWidgetManager.INVALID_APPWIDGET_ID) return
-        val stackCfg = StackWidgetPrefs.load(context)
+        val stackCfg = StackWidgetPrefs.loadFor(context, wid)
         val cards = StackCardRegistry.resolveOrder(stackCfg.cards, sizeKey)
         if (cards.isEmpty()) return
         val cur = StackWidgetPrefs.getIndex(context, wid).coerceIn(0, cards.lastIndex)
@@ -74,6 +74,18 @@ object StackWidgetEngine {
             val mgr = AppWidgetManager.getInstance(context)
             updateOne(context, mgr, wid, cls, sizeKey)
         }
+    }
+
+    fun updateById(context: Context, wid: Int) {
+        try {
+            val mgr = AppWidgetManager.getInstance(context)
+            val info = mgr.getAppWidgetInfo(wid) ?: return
+            when (info.provider.className) {
+                WidgetStack4x2::class.java.name -> updateOne(context, mgr, wid, WidgetStack4x2::class.java, "4x2")
+                WidgetStack4x1::class.java.name -> updateOne(context, mgr, wid, WidgetStack4x1::class.java, "4x1")
+                WidgetStack2x2::class.java.name -> updateOne(context, mgr, wid, WidgetStack2x2::class.java, "2x2")
+            }
+        } catch (_: Throwable) {}
     }
 
     fun updateAll(context: Context) {
@@ -161,8 +173,8 @@ object StackWidgetEngine {
         animateFromIdx: Int? = null,
         targetSlot: Int? = null
     ) {
-        val styleCfg = ExtraWidgetPrefs.loadFor(context, "stack")
-        val stackCfg = StackWidgetPrefs.load(context)
+        val stackCfg = StackWidgetPrefs.loadFor(context, wid)
+        val styleCfg = StackWidgetPrefs.toStyleConfig(context, stackCfg)
         val effectiveTransition = if (animateFromIdx != null) stackCfg.transition else StackWidgetPrefs.TRANS_INSTANT
         val layoutRes = layoutFor(sizeKey, effectiveTransition)
         val (wDp, hDp) = when (sizeKey) {

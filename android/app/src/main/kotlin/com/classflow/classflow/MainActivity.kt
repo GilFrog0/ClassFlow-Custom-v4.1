@@ -65,6 +65,7 @@ import com.classflow.classflow.widget.WidgetSpeedtest4x1
 import com.classflow.classflow.widget.StackCardRegistry
 import com.classflow.classflow.widget.StackWidgetPrefs
 import com.classflow.classflow.widget.StackWidgetEngine
+import com.classflow.classflow.widget.StackConfigActivity
 import com.classflow.classflow.widget.WidgetStack4x2
 import com.classflow.classflow.widget.WidgetStack4x1
 import com.classflow.classflow.widget.WidgetStack2x2
@@ -573,6 +574,46 @@ class MainActivity : FlutterActivity() {
                         StackWidgetPrefs.save(this, cards, mode, hide, loop, trans)
                         StackWidgetEngine.updateAll(this)
                         result.success(true)
+                    }
+                    "getStackInstances" -> {
+                        try {
+                            val mgr = AppWidgetManager.getInstance(this)
+                            val list = mutableListOf<Map<String, Any>>()
+                            val specs = listOf(
+                                Triple(WidgetStack4x2::class.java, "4×2", "4x2"),
+                                Triple(WidgetStack4x1::class.java, "4×1", "4x1"),
+                                Triple(WidgetStack2x2::class.java, "2×2", "2x2")
+                            )
+                            for ((cls, label, _) in specs) {
+                                val ids = mgr.getAppWidgetIds(ComponentName(this, cls))
+                                for (id in ids) {
+                                    val c = StackWidgetPrefs.loadFor(this, id)
+                                    list.add(mapOf(
+                                        "id" to id,
+                                        "size" to label,
+                                        "title" to c.title,
+                                        "cardsCount" to c.cards.size,
+                                        "bgStyle" to c.bgStyle,
+                                        "useCustomStyle" to c.useCustomStyle
+                                    ))
+                                }
+                            }
+                            result.success(list)
+                        } catch (e: Exception) {
+                            result.success(emptyList<Map<String, Any>>())
+                        }
+                    }
+                    "openStackConfig" -> {
+                        val wid = call.argument<Int>("widgetId") ?: AppWidgetManager.INVALID_APPWIDGET_ID
+                        if (wid > 0) {
+                            val intent = Intent(this, StackConfigActivity::class.java).apply {
+                                putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, wid)
+                            }
+                            startActivity(intent)
+                            result.success(true)
+                        } else {
+                            result.success(false)
+                        }
                     }
                     else -> result.notImplemented()
                 }

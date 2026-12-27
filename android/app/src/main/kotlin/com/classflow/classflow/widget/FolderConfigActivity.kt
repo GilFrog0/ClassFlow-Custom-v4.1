@@ -23,8 +23,6 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.ScrollView
-import android.widget.SeekBar
-import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 
@@ -87,16 +85,17 @@ class FolderConfigActivity : Activity() {
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.parseColor("#0F1014"))
-            setPadding(dp(16), dp(18), dp(16), dp(12))
+            fitsSystemWindows = true
+            setBackgroundColor(WidgetConfigTheme.BG_ROOT)
+            setPadding(dp(16), dp(18), dp(16), dp(14))
         }
 
         val header = TextView(this).apply {
             text = if (intent?.getBooleanExtra("cf_is_container", false) == true) "Весь виджет (мульти-папка)" else "Настройка папки"
-            textSize = 20f
-            setTextColor(Color.WHITE)
+            textSize = 21f
+            setTextColor(WidgetConfigTheme.TEXT_PRIMARY)
             typeface = Typeface.DEFAULT_BOLD
-            setPadding(0, 0, 0, dp(8))
+            setPadding(dp(2), 0, dp(2), dp(10))
         }
         root.addView(header)
 
@@ -109,8 +108,8 @@ class FolderConfigActivity : Activity() {
             hint = "Имя папки"
             setText(cfg.title)
             setTextColor(Color.WHITE)
-            setHintTextColor(Color.parseColor("#8892A6"))
-            background = cardBg("#202126", 14f)
+            setHintTextColor(WidgetConfigTheme.TEXT_MUTED)
+            background = WidgetConfigTheme.rounded(this@FolderConfigActivity, WidgetConfigTheme.BG_INPUT, 12f, WidgetConfigTheme.STROKE_SUBTLE, 1)
             setPadding(dp(12), dp(10), dp(12), dp(10))
             isSingleLine = true
         }
@@ -128,7 +127,7 @@ class FolderConfigActivity : Activity() {
             cornerRadius = 12f * resources.displayMetrics.density
             setStroke(
                 dp(if (active) 2 else 1),
-                if (active) Color.parseColor("#60A5FA") else Color.parseColor("#38FFFFFF")
+                if (active) WidgetConfigTheme.ACCENT_SOFT else Color.parseColor("#33FFFFFF")
             )
         }
 
@@ -202,7 +201,7 @@ class FolderConfigActivity : Activity() {
         val shapeButtons = mutableListOf<Button>()
         fun refreshShapes() {
             shapes.forEachIndexed { i, (k, _) ->
-                shapeButtons[i].background = cardBg(if (iconShape == k) "#3B82F6" else "#202126", 12f)
+                shapeButtons[i].background = WidgetConfigTheme.chipBg(this, iconShape == k)
                 shapeButtons[i].setTextColor(Color.WHITE)
             }
         }
@@ -231,24 +230,9 @@ class FolderConfigActivity : Activity() {
         body.addView(makeSlider("Затемнение фона (%)", 0, 95, dimPercent) { dimPercent = it })
 
         // Switches
-        body.addView(Switch(this).apply {
-            text = "Показывать подписи приложений"
-            setTextColor(Color.WHITE)
-            isChecked = showLabels
-            setOnCheckedChangeListener { _, checked -> showLabels = checked }
-        })
-        body.addView(Switch(this).apply {
-            text = "Показывать имя папки сверху"
-            setTextColor(Color.WHITE)
-            isChecked = showTitle
-            setOnCheckedChangeListener { _, checked -> showTitle = checked }
-        })
-        body.addView(Switch(this).apply {
-            text = "Сортировать по алфавиту (А–Я)"
-            setTextColor(Color.WHITE)
-            isChecked = sortMode == "az"
-            setOnCheckedChangeListener { _, checked -> sortMode = if (checked) "az" else "manual" }
-        })
+        body.addView(WidgetConfigTheme.makeSwitchRow(this, "Показывать подписи приложений", showLabels) { showLabels = it })
+        body.addView(WidgetConfigTheme.makeSwitchRow(this, "Показывать имя папки сверху", showTitle) { showTitle = it })
+        body.addView(WidgetConfigTheme.makeSwitchRow(this, "Сортировать по алфавиту (А–Я)", sortMode == "az") { sortMode = if (it) "az" else "manual" })
 
         // Grid presets for widget tile preview
         body.addView(sectionLabel("Сетка на виджете (для 2×2 / 3×3)"))
@@ -258,7 +242,7 @@ class FolderConfigActivity : Activity() {
         fun refreshGridButtons() {
             gridPresets.forEachIndexed { idx, (_, pair) ->
                 val active = gridRows == pair.first && gridCols == pair.second
-                gridButtons[idx].background = cardBg(if (active) "#3B82F6" else "#202126", 12f)
+                gridButtons[idx].background = WidgetConfigTheme.chipBg(this, active)
                 gridButtons[idx].setTextColor(Color.WHITE)
             }
         }
@@ -292,8 +276,8 @@ class FolderConfigActivity : Activity() {
         val searchInput = EditText(this).apply {
             hint = "Поиск приложения..."
             setTextColor(Color.WHITE)
-            setHintTextColor(Color.parseColor("#8892A6"))
-            background = cardBg("#202126", 12f)
+            setHintTextColor(WidgetConfigTheme.TEXT_MUTED)
+            background = WidgetConfigTheme.rounded(this@FolderConfigActivity, WidgetConfigTheme.BG_INPUT, 12f, WidgetConfigTheme.STROKE_SUBTLE, 1)
             setPadding(dp(12), dp(8), dp(12), dp(8))
             isSingleLine = true
         }
@@ -337,7 +321,7 @@ class FolderConfigActivity : Activity() {
             textSize = 15f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
-            background = cardBg("#3B82F6", 14f)
+            background = WidgetConfigTheme.ctaBg(this@FolderConfigActivity)
             setOnClickListener {
                 val newCfg = FolderConfig(
                     title = titleInput.text.toString().trim(),
@@ -376,41 +360,12 @@ class FolderConfigActivity : Activity() {
         setContentView(root)
     }
 
-    private fun sectionLabel(text: String): TextView = TextView(this).apply {
-        this.text = text
-        setTextColor(Color.parseColor("#CBD5E1"))
-        textSize = 12.5f
-        typeface = Typeface.DEFAULT_BOLD
-        setPadding(0, dp(4), 0, dp(6))
+    private fun sectionLabel(text: String): TextView = WidgetConfigTheme.sectionHeader(this, text).apply {
+        setPadding(dp(2), dp(8), 0, dp(6))
     }
 
-    private fun makeSlider(label: String, min: Int, max: Int, value: Int, onChange: (Int) -> Unit): View {
-        val box = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(0, dp(2), 0, dp(4))
-        }
-        val tv = TextView(this).apply {
-            text = "$label: $value"
-            setTextColor(Color.WHITE)
-            textSize = 12.5f
-        }
-        val sb = SeekBar(this).apply {
-            this.max = max - min
-            progress = (value - min).coerceIn(0, max - min)
-            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(seekBar: SeekBar?, p: Int, fromUser: Boolean) {
-                    val v = p + min
-                    tv.text = "$label: $v"
-                    onChange(v)
-                }
-                override fun onStartTrackingTouch(seekBar: SeekBar?) {}
-                override fun onStopTrackingTouch(seekBar: SeekBar?) {}
-            })
-        }
-        box.addView(tv)
-        box.addView(sb)
-        return box
-    }
+    private fun makeSlider(label: String, min: Int, max: Int, value: Int, onChange: (Int) -> Unit): View =
+        WidgetConfigTheme.makeSliderRow(this, label, min, max, value, "", onChange)
 
     private fun cardBg(hex: String, radiusDp: Float): GradientDrawable = GradientDrawable().apply {
         setColor(Color.parseColor(hex))
@@ -433,7 +388,7 @@ class FolderConfigActivity : Activity() {
             val row = LinearLayout(this@FolderConfigActivity).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                background = cardBg("#202126", 12f)
+                background = WidgetConfigTheme.rounded(this@FolderConfigActivity, WidgetConfigTheme.BG_INPUT, 12f, WidgetConfigTheme.STROKE_SUBTLE, 1)
                 setPadding(dp(10), dp(8), dp(10), dp(8))
             }
             val icon = ImageView(this@FolderConfigActivity).apply {
@@ -448,16 +403,24 @@ class FolderConfigActivity : Activity() {
                 textSize = 13.5f
             }
             row.addView(label, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            val isSel = selectedPackages.contains(entry.packageName)
             val cb = CheckBox(this@FolderConfigActivity).apply {
-                isChecked = selectedPackages.contains(entry.packageName)
+                isChecked = isSel
                 isClickable = false
                 isFocusable = false
+                buttonTintList = android.content.res.ColorStateList.valueOf(
+                    if (isSel) WidgetConfigTheme.ACCENT_SOFT else WidgetConfigTheme.TEXT_MUTED
+                )
             }
             row.addView(cb)
             row.setOnClickListener {
                 if (selectedPackages.contains(entry.packageName)) selectedPackages.remove(entry.packageName)
                 else selectedPackages.add(entry.packageName)
-                cb.isChecked = selectedPackages.contains(entry.packageName)
+                val nowSel = selectedPackages.contains(entry.packageName)
+                cb.isChecked = nowSel
+                cb.buttonTintList = android.content.res.ColorStateList.valueOf(
+                    if (nowSel) WidgetConfigTheme.ACCENT_SOFT else WidgetConfigTheme.TEXT_MUTED
+                )
                 countText.text = "Выбрано приложений: ${selectedPackages.size}"
             }
             return row

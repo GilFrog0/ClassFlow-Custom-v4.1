@@ -1,4 +1,4 @@
-# cat_widgets (v5.3 · `3.3.0+24`)
+# cat_widgets (v5.4 · `3.4.0+25`)
 
 Flutter + нативный Kotlin Android-проект с набором кастомизируемых виджетов рабочего стола (включая единый движок стилей, Speedtest, кольца батареи с Bluetooth, адаптивную Яндекс Музыку 4×1 и модульный Стек-виджет).
 
@@ -10,7 +10,7 @@ Flutter + нативный Kotlin Android-проект с набором кас�
 
 ```text
 ClassFlow-main/
-├── pubspec.yaml                       # Версия 3.3.0+24 и зависимости Flutter
+├── pubspec.yaml                       # Версия 3.4.0+25 и зависимости Flutter
 ├── lib/
 │   ├── main.dart                      # Точка входа приложения
 │   └── screens/

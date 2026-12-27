@@ -506,6 +506,7 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
   bool _stackHideControls = false;
   bool _stackLooping = true;
   String _stackTransition = 'slide_fade';
+  List<Map<String, dynamic>> _stackInstances = [];
 
   // Dedicated per-widget customization prefs
   String _weatherCity = 'Бишкек';
@@ -575,6 +576,15 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
         _musicSubTextColor = (mp['subTextColor'] as num?)?.toInt() ?? _musicSubTextColor;
         _musicBgStyle = (mp['bgStyle'] as String?) ?? _musicBgStyle;
       }
+      try {
+        final rawInst = await _channel.invokeListMethod<dynamic>('getStackInstances');
+        if (rawInst != null && mounted) {
+          _stackInstances = rawInst
+              .whereType<Map>()
+              .map((m) => Map<String, dynamic>.from(m))
+              .toList();
+        }
+      } catch (_) {}
       final sk = await _channel.invokeMethod<Map<dynamic, dynamic>>('getStackWidgetPrefs');
       if (sk != null && mounted) {
         final rawCards = sk['cards'] as List<dynamic>?;
@@ -2152,6 +2162,27 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
     } catch (_) {}
   }
 
+  Future<void> _refreshStackInstances() async {
+    try {
+      final rawInst = await _channel.invokeListMethod<dynamic>('getStackInstances');
+      if (rawInst != null && mounted) {
+        setState(() {
+          _stackInstances = rawInst
+              .whereType<Map>()
+              .map((m) => Map<String, dynamic>.from(m))
+              .toList();
+        });
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _openStackConfig(int widgetId) async {
+    try {
+      await _channel.invokeMethod<void>('openStackConfig', {'widgetId': widgetId});
+      Future.delayed(const Duration(seconds: 1), _refreshStackInstances);
+    } catch (_) {}
+  }
+
   Widget _stackSettingsCard(ThemePalette p) {
     final ordered = <Map<String, String>>[];
     for (final id in _stackCards) {
@@ -2177,11 +2208,97 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Стек-виджет cat_widgets', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.onBg)),
-        const SizedBox(height: 6),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Установленные стеки',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.onBg),
+              ),
+            ),
+            IconButton(
+              tooltip: 'Обновить список',
+              onPressed: _refreshStackInstances,
+              icon: Icon(Icons.refresh_rounded, color: p.accent, size: 20),
+            ),
+          ],
+        ),
         Text(
-          'Объединяет карточки в один виджет с переключением — работает и на HyperOS 4, и на One UI 7. Перетащи карточки для изменения порядка.',
+          'Каждый стек на рабочем столе настраивается отдельно — как папки: свои виджеты, порядок, фон, анимация и размер текста.',
           style: TextStyle(fontSize: 12.5, color: p.muted),
+        ),
+        const SizedBox(height: 10),
+        if (_stackInstances.isEmpty)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.05),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+            ),
+            child: Text(
+              'Пока нет добавленных стеков. Добавь стек 4×2, 4×1 или 2×2 на рабочий стол — настройки откроются сразу.',
+              style: TextStyle(fontSize: 12.5, color: p.muted),
+            ),
+          )
+        else
+          ..._stackInstances.map((inst) {
+            final wid = (inst['id'] as num?)?.toInt() ?? 0;
+            final size = (inst['size'] as String?) ?? '4×2';
+            final rawTitle = (inst['title'] as String?)?.trim() ?? '';
+            final title = rawTitle.isNotEmpty ? rawTitle : 'Стек $size (#$wid)';
+            final count = (inst['cardsCount'] as num?)?.toInt() ?? 0;
+            final custom = inst['useCustomStyle'] == true;
+            return Container(
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: const Color(0xFF131B2E),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: custom ? p.accent.withValues(alpha: 0.6) : const Color(0xFF24324D)),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: p.accent.withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(size, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: p.accent)),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(title, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: p.onBg)),
+                        Text(
+                          '$count карточ. · ${custom ? "свой стиль" : "общий шаблон"}',
+                          style: TextStyle(fontSize: 11.5, color: p.muted),
+                        ),
+                      ],
+                    ),
+                  ),
+                  FilledButton.tonal(
+                    onPressed: () => _openStackConfig(wid),
+                    style: FilledButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      minimumSize: Size.zero,
+                    ),
+                    child: const Text('Настроить', style: TextStyle(fontSize: 12)),
+                  ),
+                ],
+              ),
+            );
+          }),
+        const SizedBox(height: 16),
+        Text('Шаблон для новых стеков', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: p.onBg)),
+        const SizedBox(height: 4),
+        Text(
+          'Эти настройки применяются к новым стекам до индивидуальной настройки. Перетащи карточки для изменения порядка.',
+          style: TextStyle(fontSize: 12, color: p.muted),
         ),
         const SizedBox(height: 12),
         SizedBox(
