@@ -60,10 +60,13 @@ jobs:
               sys.exit(0)
           clean = re.sub(r"[^A-Za-z0-9+/=]", "", raw)
           print(f"{src} raw_len={len(raw)} clean_len={len(clean)} mod4={len(clean) % 4} eq_count={clean.count('=')}")
-          if len(clean) != 3540 or len(clean) % 4 != 0:
-              print("ERROR: keystore base64 length mismatch (expected 3540).")
+          if not clean or len(clean) % 4 != 0:
+              print("ERROR: keystore base64 is empty or not valid length mod 4.")
               sys.exit(1)
           data = base64.b64decode(clean, validate=True)
+          if len(data) < 64 or (data[:4] != b"\xfe\xed\xfe\xed" and data[:1] != b"\x30"):
+              print(f"ERROR: decoded keystore ({len(data)} bytes) is not a valid JKS/PKCS12 header.")
+              sys.exit(1)
           with open("android/app/classflow-release.jks", "wb") as f:
               f.write(data)
           print(f"OK: decoded {len(data)} bytes from {src}")
