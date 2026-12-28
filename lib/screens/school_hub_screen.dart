@@ -45,12 +45,17 @@ class _SchoolHubScreenState extends State<SchoolHubScreen> {
   @override
   void initState() {
     super.initState();
-    _messages = widget.storage.loadChatHistory();
+    if (widget.settings.chatSaveHistory) {
+      _messages = widget.storage.loadChatHistory();
+    } else {
+      _messages = [];
+      widget.storage.saveChatHistory(const [], enabled: false);
+    }
   }
 
   void _updateMessages(List<ChatMessage> next) {
     setState(() => _messages = next);
-    widget.storage.saveChatHistory(next);
+    widget.storage.saveChatHistory(next, enabled: widget.settings.chatSaveHistory);
   }
 
   void _openMainSettings() {

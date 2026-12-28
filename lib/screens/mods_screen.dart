@@ -70,7 +70,7 @@ NavBarStyle? _parseNavStyle(dynamic value) {
 }
 
 
-const String kClassFlowModAiPrompt = '''Ты — генератор JSON-модов для Android-приложения cat_widgets (v5.5).
+const String kClassFlowModAiPrompt = '''Ты — генератор JSON-модов для Android-приложения cat_widgets (v5.6).
 Выдай ТОЛЬКО валидный JSON-объект (без markdown-комментариев и пояснений) — либо один объект, либо массив объектов.
 
 Обязательные поля каждого мода:
@@ -142,8 +142,8 @@ const String kClassFlowModAiPrompt = '''Ты — генератор JSON-мод�
    }
    (Поддерживаются динамические токены в title/text/subtitle: {time}, {date}, {day}, {battery}, {temp}; align: "left" | "center" | "right"; textSp: 12–48; cornerDp: 0–36; tapPackage: package name приложения или "" для открытия настроек виджета.)
 
-Доступные значения bgStyle (25 встроенных фонов или "none"):
-none, neon_cyber, liquid_glass, aurora, sakura_night, sunset, cosmic_nebula, winter_frost, emerald_glow, crimson_energy, obsidian_gold, lavender_mist, ocean_depth, carbon_stealth, amber_glow, mono_silver, indigo_silk, midnight_pine, rain_bokeh, glacial_glass, solar_eclipse, volcanic_basalt, burgundy_waves, arctic_ocean, biolum_mist, copper_dunes
+Доступные значения bgStyle (37 встроенных фонов: 25 текстурных + 12 однотонных, или "none"):
+none, neon_cyber, liquid_glass, aurora, sakura_night, sunset, cosmic_nebula, winter_frost, emerald_glow, crimson_energy, obsidian_gold, lavender_mist, ocean_depth, carbon_stealth, amber_glow, mono_silver, indigo_silk, midnight_pine, rain_bokeh, glacial_glass, solar_eclipse, volcanic_basalt, burgundy_waves, arctic_ocean, biolum_mist, copper_dunes, solid_black, solid_graphite, solid_gray, solid_white, solid_pine, solid_emerald, solid_navy, solid_burgundy, solid_brown, solid_violet, solid_slate, solid_light_gray
 
 Доступные значения hotbar.style:
 capsule, soft, square, glass, liquidGlass
@@ -197,6 +197,34 @@ const Map<String, Map<String, dynamic>> _kTemplates = {
       'opacity': 0.55,
       'rimOpacity': 0.35,
       'showLabels': true,
+    },
+  },
+  'Свой виджет (2×2 / 4×1 / 4×2)': {
+    'id': 'gilfrog_2x2',
+    'name': 'GilFrog',
+    'subtitle': 'Простой виджет 2×2 с текстом по центру',
+    'category': 'Декор',
+    'targetWidget': 'custom',
+    'customWidget': {
+      'title': '',
+      'text': 'GilFrog',
+      'subtitle': '',
+      'align': 'center',
+      'textSp': 28,
+      'bold': true,
+      'tapPackage': '',
+      'useCustomStyle': true,
+      'bgStyle': 'liquid_glass',
+      'bgColor': '#131B2E',
+      'alphaPercent': 88,
+      'borderAlphaPercent': 16,
+      'cornerDp': 24,
+      'accentColor': '#60A5FA',
+      'textColor': '#FFFFFF',
+      'frostedGlass': true,
+      'edgeLight': true,
+      'solidPanels': false,
+      'textScalePercent': 100,
     },
   },
   'Пустой шаблон': {
@@ -1077,22 +1105,31 @@ class _ModsScreenState extends State<ModsScreen> {
                                 if (act == 'copy') _duplicateMod(mod);
                                 if (act == 'export') _exportMod(mod);
                                 if (act == 'delete') _removeMod(mod);
-if (act.startsWith('pin_')) {
-  final size = act.substring(4);
-  if (!_enabled.contains(mod.id)) {
-    setState(() => _enabled.add(mod.id));
-    await _save();
-    await _applyMod(mod, enable: true, allowRedirect: false);
-  }
-  await _channel.invokeMethod<bool>('pinWidget', {'size': size});
-}
+                                if (act.startsWith('pin_')) {
+                                  final size = act.substring(4);
+                                  if (!_enabled.contains(mod.id)) {
+                                    setState(() => _enabled.add(mod.id));
+                                    await _save();
+                                    await _applyMod(mod,
+                                        enable: true, allowRedirect: false);
+                                  }
+                                  await _channel.invokeMethod<bool>(
+                                      'pinWidget', {'size': size});
+                                }
                               },
                               itemBuilder: (_) => [
-if (mod.targetWidget == 'custom' || mod.raw.containsKey('customWidget')) ...[
-  const PopupMenuItem(value: 'pin_custom2x2', child: Text('На экран (2×2)')),
-  const PopupMenuItem(value: 'pin_custom4x1', child: Text('На экран (4×1)')),
-  const PopupMenuItem(value: 'pin_custom4x2', child: Text('На экран (4×2)')),
-],
+                                if (mod.targetWidget == 'custom' ||
+                                    mod.raw.containsKey('customWidget')) ...[
+                                  const PopupMenuItem(
+                                      value: 'pin_custom2x2',
+                                      child: Text('На экран (2×2)')),
+                                  const PopupMenuItem(
+                                      value: 'pin_custom4x1',
+                                      child: Text('На экран (4×1)')),
+                                  const PopupMenuItem(
+                                      value: 'pin_custom4x2',
+                                      child: Text('На экран (4×2)')),
+                                ],
                                 const PopupMenuItem(
                                     value: 'edit', child: Text('Настроить')),
                                 const PopupMenuItem(
@@ -1341,11 +1378,11 @@ class _ModConstructorScreenState extends State<_ModConstructorScreen> {
       height: 74,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        itemCount: kWidgetBgStyles.length + 1,
+        itemCount: kAllWidgetBgStyles.length + 1,
         separatorBuilder: (_, __) => const SizedBox(width: 8),
         itemBuilder: (_, idx) {
           final isNone = idx == 0;
-          final st = isNone ? null : kWidgetBgStyles[idx - 1];
+          final st = isNone ? null : kAllWidgetBgStyles[idx - 1];
           final key = isNone ? 'none' : st!.key;
           final label = isNone ? 'Стекло' : st!.label;
           final active = selected == key;
@@ -1359,8 +1396,10 @@ class _ModConstructorScreenState extends State<_ModConstructorScreen> {
                   color: active ? Colors.white : Colors.white24,
                   width: active ? 2.2 : 1,
                 ),
-                color: const Color(0xFF1E222B),
-                image: isNone
+                color: st?.solidColorHex != null
+                    ? Color(st!.solidColorHex!)
+                    : const Color(0xFF1E222B),
+                image: (isNone || st?.solidColorHex != null)
                     ? null
                     : DecorationImage(
                         image: AssetImage(st!.assetPath),
@@ -1574,20 +1613,24 @@ class _ModConstructorScreenState extends State<_ModConstructorScreen> {
                     controller: _nameCtrl,
                     decoration: const InputDecoration(
                       labelText: 'Название мода',
+                      floatingLabelBehavior: FloatingLabelBehavior.always,
+                      contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 16),
                       border: OutlineInputBorder(),
                     ),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 14),
                   TextField(
                     controller: _subCtrl,
                     decoration: const InputDecoration(
                       labelText: 'Описание',
+                      floatingLabelBehavior: FloatingLabelBehavior.always,
+                      contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 16),
                       border: OutlineInputBorder(),
                     ),
                   ),
                   const SizedBox(height: 16),
                   if (_target == 'music4x1') ...[
-                    Text('Фон-тема (15 стилей)', style: TextStyle(color: p.muted, fontSize: 12.5, fontWeight: FontWeight.w700)),
+                    Text('Фон-тема (37 стилей)', style: TextStyle(color: p.muted, fontSize: 12.5, fontWeight: FontWeight.w700)),
                     const SizedBox(height: 8),
                     _bgStyleStrip(_mBgStyle, (k) => setState(() => _mBgStyle = k)),
                     const SizedBox(height: 12),
@@ -1625,7 +1668,7 @@ class _ModConstructorScreenState extends State<_ModConstructorScreen> {
                       onChanged: (v) => setState(() => _mBadge = v),
                     ),
                   ] else if (_target == 'extra') ...[
-                    Text('Фон-тема (15 стилей)', style: TextStyle(color: p.muted, fontSize: 12.5, fontWeight: FontWeight.w700)),
+                    Text('Фон-тема (37 стилей)', style: TextStyle(color: p.muted, fontSize: 12.5, fontWeight: FontWeight.w700)),
                     const SizedBox(height: 8),
                     _bgStyleStrip(_eBgStyle, (k) => setState(() => _eBgStyle = k)),
                     const SizedBox(height: 12),

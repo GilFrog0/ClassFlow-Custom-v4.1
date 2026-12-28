@@ -4,12 +4,16 @@ class WidgetBgStyle {
     required this.label,
     required this.assetPath,
     required this.accentHex,
+    this.solidColorHex,
   });
 
   final String key;
   final String label;
   final String assetPath;
   final int accentHex;
+  final int? solidColorHex;
+
+  bool get isSolid => solidColorHex != null;
 }
 
 const List<WidgetBgStyle> kWidgetBgStyles = [
@@ -40,9 +44,32 @@ const List<WidgetBgStyle> kWidgetBgStyles = [
   WidgetBgStyle(key: 'copper_dunes', label: 'Медные дюны', assetPath: 'assets/widget_bgs/cf_bg_copper_dunes.jpg', accentHex: 0xFFEA9156),
 ];
 
+const List<WidgetBgStyle> kWidgetSolidBgStyles = [
+  WidgetBgStyle(key: 'solid_black', label: 'Чёрный', assetPath: '', accentHex: 0xFF60A5FA, solidColorHex: 0xFF111318),
+  WidgetBgStyle(key: 'solid_graphite', label: 'Графит', assetPath: '', accentHex: 0xFF94A3B8, solidColorHex: 0xFF262930),
+  WidgetBgStyle(key: 'solid_gray', label: 'Серый', assetPath: '', accentHex: 0xFFCBD5E1, solidColorHex: 0xFF4B4E54),
+  WidgetBgStyle(key: 'solid_white', label: 'Белый', assetPath: '', accentHex: 0xFF2563EB, solidColorHex: 0xFFF1F2F4),
+  WidgetBgStyle(key: 'solid_pine', label: 'Хвойный', assetPath: '', accentHex: 0xFF34D399, solidColorHex: 0xFF234031),
+  WidgetBgStyle(key: 'solid_emerald', label: 'Изумруд', assetPath: '', accentHex: 0xFF10B981, solidColorHex: 0xFF2F5D46),
+  WidgetBgStyle(key: 'solid_navy', label: 'Тёмно-синий', assetPath: '', accentHex: 0xFF60A5FA, solidColorHex: 0xFF21344D),
+  WidgetBgStyle(key: 'solid_burgundy', label: 'Бордовый', assetPath: '', accentHex: 0xFFFB7185, solidColorHex: 0xFF5B323C),
+  WidgetBgStyle(key: 'solid_brown', label: 'Коричневый', assetPath: '', accentHex: 0xFFF59E0B, solidColorHex: 0xFF554330),
+  WidgetBgStyle(key: 'solid_violet', label: 'Фиолетовый', assetPath: '', accentHex: 0xFFC084FC, solidColorHex: 0xFF5C4973),
+  WidgetBgStyle(key: 'solid_slate', label: 'Сланцевый', assetPath: '', accentHex: 0xFF38BDF8, solidColorHex: 0xFF425052),
+  WidgetBgStyle(key: 'solid_light_gray', label: 'Светло-серый', assetPath: '', accentHex: 0xFF1E293B, solidColorHex: 0xFFA9ADB0),
+];
+
+List<WidgetBgStyle> get kAllWidgetBgStyles => [
+  ...kWidgetBgStyles,
+  ...kWidgetSolidBgStyles,
+];
+
 WidgetBgStyle? findWidgetBgStyle(String? key) {
   if (key == null || key.isEmpty || key == 'none') return null;
   for (final s in kWidgetBgStyles) {
+    if (s.key == key) return s;
+  }
+  for (final s in kWidgetSolidBgStyles) {
     if (s.key == key) return s;
   }
   return null;

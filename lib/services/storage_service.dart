@@ -155,7 +155,14 @@ class StorageService {
     }
   }
 
-  Future<void> saveChatHistory(List<ChatMessage> messages) async {
+  Future<void> saveChatHistory(
+    List<ChatMessage> messages, {
+    bool enabled = true,
+  }) async {
+    if (!enabled) {
+      await _prefs.remove(kChatHistoryKey);
+      return;
+    }
     final trimmed = messages.length > 80
         ? messages.sublist(messages.length - 80)
         : messages;

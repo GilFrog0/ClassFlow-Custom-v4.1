@@ -45,6 +45,47 @@ object WidgetStyleGallery {
         StyleInfo("copper_dunes", "Медные дюны")
     )
 
+    val solidStyles: List<StyleInfo> = listOf(
+        StyleInfo("solid_black", "Чёрный"),
+        StyleInfo("solid_graphite", "Графит"),
+        StyleInfo("solid_gray", "Серый"),
+        StyleInfo("solid_white", "Белый"),
+        StyleInfo("solid_pine", "Хвойный"),
+        StyleInfo("solid_emerald", "Изумруд"),
+        StyleInfo("solid_navy", "Тёмно-синий"),
+        StyleInfo("solid_burgundy", "Бордовый"),
+        StyleInfo("solid_brown", "Коричневый"),
+        StyleInfo("solid_violet", "Фиолетовый"),
+        StyleInfo("solid_slate", "Сланцевый"),
+        StyleInfo("solid_light_gray", "Светло-серый")
+    )
+
+    val allStyles: List<StyleInfo> = styles + solidStyles
+
+    fun solidColorFor(key: String?): Int? = when (key) {
+        "solid_black" -> 0xFF111318.toInt()
+        "solid_graphite" -> 0xFF262930.toInt()
+        "solid_gray" -> 0xFF4B4E54.toInt()
+        "solid_white" -> 0xFFF1F2F4.toInt()
+        "solid_pine" -> 0xFF234031.toInt()
+        "solid_emerald" -> 0xFF2F5D46.toInt()
+        "solid_navy" -> 0xFF21344D.toInt()
+        "solid_burgundy" -> 0xFF5B323C.toInt()
+        "solid_brown" -> 0xFF554330.toInt()
+        "solid_violet" -> 0xFF5C4973.toInt()
+        "solid_slate" -> 0xFF425052.toInt()
+        "solid_light_gray" -> 0xFFA9ADB0.toInt()
+        else -> null
+    }
+
+    fun isLightSolid(key: String?): Boolean = key == "solid_white" || key == "solid_light_gray"
+
+    fun readableTextColorFor(key: String?, fallback: Int): Int {
+        if (!isLightSolid(key)) return fallback
+        val lum = (Color.red(fallback) * 0.299 + Color.green(fallback) * 0.587 + Color.blue(fallback) * 0.114)
+        return if (lum > 180) 0xFF111827.toInt() else fallback
+    }
+
     fun drawableFor(key: String?): Int? {
         if (key.isNullOrBlank() || key == "none") return null
         return when (key) {
@@ -305,9 +346,12 @@ object WidgetStyleGallery {
         }
 
         if (!drewImage) {
+            val solid = solidColorFor(bgStyle)
+            val baseColor = solid ?: fallbackBgColor
+            val alpha = if (solidPanels) 255 else if (solid != null) ((alphaPercent.coerceIn(0, 100) * 255) / 100) else Color.alpha(baseColor)
             val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 style = Paint.Style.FILL
-                color = if (solidPanels) Color.argb(255, Color.red(fallbackBgColor), Color.green(fallbackBgColor), Color.blue(fallbackBgColor)) else fallbackBgColor
+                color = Color.argb(alpha, Color.red(baseColor), Color.green(baseColor), Color.blue(baseColor))
             }
             canvas.drawRoundRect(rect, r, r, fill)
         }

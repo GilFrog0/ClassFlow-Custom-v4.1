@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:convert';
 import 'theme_settings.dart';
 
@@ -496,15 +497,39 @@ class AppSettings {
 class ChatImageAttachment {
   final String mimeType;
   final String data;
+  final String filePath;
 
-  const ChatImageAttachment({required this.mimeType, required this.data});
+  const ChatImageAttachment({
+    required this.mimeType,
+    this.data = '',
+    this.filePath = '',
+  });
 
-  Map<String, dynamic> toJson() => {'mimeType': mimeType, 'data': data};
+  bool get hasImage => filePath.isNotEmpty || data.isNotEmpty;
+
+  String resolvedBase64() {
+    if (data.isNotEmpty) return data;
+    if (filePath.isNotEmpty) {
+      try {
+        final f = File(filePath);
+        if (f.existsSync()) {
+          return base64Encode(f.readAsBytesSync());
+        }
+      } catch (_) {}
+    }
+    return '';
+  }
+
+  Map<String, dynamic> toJson() => {
+        'mimeType': mimeType,
+        if (filePath.isNotEmpty) 'filePath': filePath else 'data': data,
+      };
 
   factory ChatImageAttachment.fromJson(Map<String, dynamic> json) =>
       ChatImageAttachment(
         mimeType: json['mimeType'] as String? ?? 'image/jpeg',
         data: json['data'] as String? ?? '',
+        filePath: json['filePath'] as String? ?? '',
       );
 }
 

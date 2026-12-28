@@ -103,7 +103,7 @@ class CustomWidgetConfigActivity : Activity() {
 
         val bgScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
         val bgRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        val bgChoices = listOf("none" to "Цвет") + WidgetStyleGallery.styles.map { it.key to it.title }
+        val bgChoices = listOf("none" to "Цвет") + WidgetStyleGallery.allStyles.map { it.key to it.title }
         val bgCards = mutableListOf<FrameLayout>()
 
         fun borderCard(active: Boolean): GradientDrawable = GradientDrawable().apply {
@@ -218,7 +218,7 @@ class CustomWidgetConfigActivity : Activity() {
 
         // Style card
         val styleCard = WidgetConfigTheme.sectionCard(this)
-        styleCard.addView(WidgetConfigTheme.sectionHeader(this, "Фон (${WidgetStyleGallery.styles.size} стилей)"))
+        styleCard.addView(WidgetConfigTheme.sectionHeader(this, "Фон (${WidgetStyleGallery.allStyles.size} стилей)"))
         for ((key, label) in bgChoices) {
             val card = FrameLayout(this).apply {
                 background = WidgetConfigTheme.rounded(this@CustomWidgetConfigActivity, WidgetConfigTheme.BG_INPUT, 12f)
@@ -230,8 +230,14 @@ class CustomWidgetConfigActivity : Activity() {
                     refreshBgCards()
                 }
             }
+            val solidCol = WidgetStyleGallery.solidColorFor(key)
             val resId = WidgetStyleGallery.drawableFor(key)
-            if (resId != null) {
+            if (solidCol != null) {
+                card.addView(
+                    View(this).apply { setBackgroundColor(solidCol) },
+                    FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+                )
+            } else if (resId != null) {
                 card.addView(
                     ImageView(this).apply {
                         scaleType = ImageView.ScaleType.CENTER_CROP

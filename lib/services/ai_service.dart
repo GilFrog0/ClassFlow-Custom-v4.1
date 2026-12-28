@@ -32,18 +32,14 @@ class AiService {
   /// Only local addresses are allowed over plain HTTP.
   /// Everything else must use HTTPS so the API token is never sent in clear text.
   static bool isLocalBaseUrl(String baseUrl) {
-    final raw = baseUrl.trim();
-    if (!raw.startsWith('http://')) return false;
-    final host = Uri.tryParse(raw)?.host.toLowerCase() ?? '';
-    if (host == 'localhost' || host == '127.0.0.1') return true;
-    final match = RegExp(r'^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$')
-        .firstMatch(host);
-    if (match == null) return false;
-    final a = int.parse(match.group(1)!);
-    final b = int.parse(match.group(2)!);
-    if (a == 10) return true;
-    if (a == 192 && b == 168) return true;
-    if (a == 172 && b >= 16 && b <= 31) return true;
+    final uri = Uri.tryParse(baseUrl.trim());
+    if (uri == null || uri.scheme.toLowerCase() != 'http') return false;
+    if (uri.userInfo.isNotEmpty) return false;
+    final host = uri.host.toLowerCase();
+    if (host.isEmpty) return false;
+    if (host == 'localhost' || host == '127.0.0.1' || host == '::1' || host == '10.0.2.2') {
+      return true;
+    }
     return false;
   }
 
@@ -125,12 +121,29 @@ class AiService {
     return url.endsWith('/') ? url.substring(0, url.length - 1) : url;
   }
 
+  /// Strictly allows HTTPS for external endpoints, or HTTP only on loopback/emulator.
+  static void assertSecureBaseUrl(String base) {
+    final trimmed = base.trim();
+    final uri = Uri.tryParse(trimmed);
+    if (uri == null || !uri.hasScheme || uri.host.isEmpty) {
+      throw const AiException(400, 'Некорректный адрес сервера ИИ');
+    }
+    if (uri.userInfo.isNotEmpty) {
+      throw const AiException(400, 'Учетные данные внутри URL запрещены');
+    }
+    final scheme = uri.scheme.toLowerCase();
+    if (scheme == 'https') return;
+    if (scheme == 'http' && isLocalBaseUrl(trimmed)) return;
+    throw const AiException(400, 'Для внешних серверов нужен HTTPS');
+  }
+
   static Future<List<String>> fetchModels({
     required AiProfile profile,
     required String token,
   }) async {
     final key = token.trim();
     final base = _cleanBaseUrl(profile);
+    assertSecureBaseUrl(base);
 
     try {
       if (profile.provider == AiProviderType.gemini) {
@@ -251,9 +264,7 @@ class AiService {
     }
 
     final isLocal = isLocalBaseUrl(base);
-    if (base.startsWith('http://') && !isLocal) {
-      throw const AiException(400, 'Для внешних серверов нужен HTTPS');
-    }
+    assertSecureBaseUrl(base);
 
     // A key is only optional for a local OpenAI-compatible server.
     if (key.isEmpty && !(profile.provider == AiProviderType.openai && isLocal)) {
@@ -328,10 +339,13 @@ class AiService {
     final contents = history.map((msg) {
       final parts = <Map<String, dynamic>>[];
       if (msg.text.trim().isNotEmpty) parts.add({'text': msg.text});
-      if (msg.image != null && msg.image!.data.isNotEmpty) {
-        parts.add({
-          'inlineData': {'mimeType': msg.image!.mimeType, 'data': msg.image!.data},
-        });
+      if (msg.image != null && msg.image!.resolvedBase64().isNotEmpty) {
+        final b64 = msg.image!.resolvedBase64();
+        if (b64.isNotEmpty) {
+          parts.add({
+            'inlineData': {'mimeType': msg.image!.mimeType, 'data': b64},
+          });
+        }
       }
       return {'role': msg.role == ChatRole.user ? 'user' : 'model', 'parts': parts};
     }).where((m) => (m['parts'] as List).isNotEmpty).toList();
@@ -415,7 +429,7 @@ class AiService {
     ];
     for (final msg in history) {
       final role = msg.role == ChatRole.user ? 'user' : 'assistant';
-      if (msg.image != null && msg.image!.data.isNotEmpty) {
+      if (msg.image != null && msg.image!.resolvedBase64().isNotEmpty) {
         messages.add({
           'role': role,
           'content': [
@@ -423,7 +437,7 @@ class AiService {
             {
               'type': 'image_url',
               'image_url': {
-                'url': 'data:${msg.image!.mimeType};base64,${msg.image!.data}',
+                'url': 'data:${msg.image!.mimeType};base64,${msg.image!.resolvedBase64()}',
               },
             },
           ],
@@ -502,7 +516,7 @@ class AiService {
     final messages = <Map<String, dynamic>>[];
     for (final msg in history) {
       final role = msg.role == ChatRole.user ? 'user' : 'assistant';
-      if (msg.image != null && msg.image!.data.isNotEmpty) {
+      if (msg.image != null && msg.image!.resolvedBase64().isNotEmpty) {
         messages.add({
           'role': role,
           'content': [
@@ -511,7 +525,7 @@ class AiService {
               'source': {
                 'type': 'base64',
                 'media_type': msg.image!.mimeType,
-                'data': msg.image!.data,
+                'data': msg.image!.resolvedBase64(),
               },
             },
             if (msg.text.trim().isNotEmpty) {'type': 'text', 'text': msg.text},

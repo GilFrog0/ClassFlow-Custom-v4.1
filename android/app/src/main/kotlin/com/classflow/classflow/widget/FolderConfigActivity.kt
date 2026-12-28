@@ -116,10 +116,10 @@ class FolderConfigActivity : Activity() {
         body.addView(titleInput, lpMatchWrap(bottom = 10))
 
         // Background style strip with visual mini-previews (none + 25 gallery styles)
-        body.addView(sectionLabel("Фон карточки (${WidgetStyleGallery.styles.size} стилей)"))
+        body.addView(sectionLabel("Фон карточки (${WidgetStyleGallery.allStyles.size} стилей)"))
         val bgScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
         val bgRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        val bgChoices = listOf("none" to "Цвет") + WidgetStyleGallery.styles.map { it.key to it.title }
+        val bgChoices = listOf("none" to "Цвет") + WidgetStyleGallery.allStyles.map { it.key to it.title }
         val bgCards = mutableListOf<FrameLayout>()
 
         fun borderCard(active: Boolean): GradientDrawable = GradientDrawable().apply {
@@ -148,8 +148,14 @@ class FolderConfigActivity : Activity() {
                     refreshBgCards()
                 }
             }
+            val solidCol = WidgetStyleGallery.solidColorFor(key)
             val resId = WidgetStyleGallery.drawableFor(key)
-            if (resId != null) {
+            if (solidCol != null) {
+                card.addView(
+                    View(this).apply { setBackgroundColor(solidCol) },
+                    FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+                )
+            } else if (resId != null) {
                 val thumb = ImageView(this).apply {
                     scaleType = ImageView.ScaleType.CENTER_CROP
                     setImageResource(resId)

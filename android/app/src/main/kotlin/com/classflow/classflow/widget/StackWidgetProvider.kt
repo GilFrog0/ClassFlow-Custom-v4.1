@@ -213,8 +213,9 @@ object StackWidgetEngine {
         rv.setViewVisibility(R.id.wstk_next, if (showArrows) View.VISIBLE else View.GONE)
         rv.setViewVisibility(R.id.wstk_dots_row, if (showDots) View.VISIBLE else View.GONE)
 
-        val activeDotColor = styleCfg.accentColor
-        val idleDotColor = (styleCfg.textColor and 0x00FFFFFF) or (0x88 shl 24)
+        val effTextColor = WidgetStyleGallery.readableTextColorFor(styleCfg.bgStyle, styleCfg.textColor)
+        val activeDotColor = WidgetStyleGallery.readableTextColorFor(styleCfg.bgStyle, styleCfg.accentColor)
+        val idleDotColor = (effTextColor and 0x00FFFFFF) or (0x88 shl 24)
         val visibleDotCount = cards.size.coerceAtMost(DOT_IDS.size)
         for (i in DOT_IDS.indices) {
             val dotId = DOT_IDS[i]
@@ -229,18 +230,29 @@ object StackWidgetEngine {
             }
         }
 
-        rv.setTextColor(R.id.wstk_prev, styleCfg.textColor)
-        rv.setTextColor(R.id.wstk_next, styleCfg.textColor)
+        rv.setTextColor(R.id.wstk_prev, effTextColor)
+        rv.setTextColor(R.id.wstk_next, effTextColor)
 
-        // Navigation PendingIntents (arrows, edge-tap zones, and both flipper slots)
+        // Apply optional custom stack title to badge on 2x2/4x2
+        if (sizeKey != "4x1" && stackCfg.title.isNotBlank()) {
+            rv.setTextViewText(R.id.wstk_badge, stackCfg.title.trim())
+            rv.setViewVisibility(R.id.wstk_badge, View.VISIBLE)
+        }
+
+        // Strict click handlers per switchMode (never hijack full slot surface in MODE_EDGE)
         val prevPi = actionPi(context, cls, ACTION_PREV, wid, wid * 100 + 1)
         val nextPi = actionPi(context, cls, ACTION_NEXT, wid, wid * 100 + 2)
-        rv.setOnClickPendingIntent(R.id.wstk_prev, prevPi)
-        rv.setOnClickPendingIntent(R.id.wstk_next, nextPi)
-        rv.setOnClickPendingIntent(R.id.wstk_edge_left, prevPi)
-        rv.setOnClickPendingIntent(R.id.wstk_edge_right, nextPi)
-        rv.setOnClickPendingIntent(R.id.wstk_slot_0, nextPi)
-        rv.setOnClickPendingIntent(R.id.wstk_slot_1, nextPi)
+        val showEdges = !stackCfg.hideControls && stackCfg.switchMode == StackWidgetPrefs.MODE_EDGE && cards.size > 1
+        rv.setViewVisibility(R.id.wstk_edge_left, if (showEdges) View.VISIBLE else View.GONE)
+        rv.setViewVisibility(R.id.wstk_edge_right, if (showEdges) View.VISIBLE else View.GONE)
+        if (showArrows) {
+            rv.setOnClickPendingIntent(R.id.wstk_prev, prevPi)
+            rv.setOnClickPendingIntent(R.id.wstk_next, nextPi)
+        }
+        if (showEdges) {
+            rv.setOnClickPendingIntent(R.id.wstk_edge_left, prevPi)
+            rv.setOnClickPendingIntent(R.id.wstk_edge_right, nextPi)
+        }
 
         // Apply unified ExtraWidgetPrefs + WidgetStyleGallery background
         ExtraWidgetPrefs.applyBg(context, rv, styleCfg, wDp, hDp)

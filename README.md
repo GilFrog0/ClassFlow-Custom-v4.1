@@ -1,4 +1,4 @@
-# cat_widgets (v5.5 · `3.5.0+26`)
+# cat_widgets (v5.6 · `3.6.0+27`)
 
 Flutter + нативный Kotlin Android-проект с набором кастомизируемых виджетов рабочего стола (включая единый движок стилей, Speedtest, кольца батареи с Bluetooth, адаптивную Яндекс Музыку 4×1 и модульный Стек-виджет).
 
@@ -10,7 +10,7 @@ Flutter + нативный Kotlin Android-проект с набором кас�
 
 ```text
 ClassFlow-main/
-├── pubspec.yaml                       # Версия 3.5.0+26 и зависимости Flutter
+├── pubspec.yaml                       # Версия 3.6.0+27 и зависимости Flutter
 ├── lib/
 │   ├── main.dart                      # Точка входа приложения
 │   └── screens/
@@ -102,3 +102,21 @@ ClassFlow-main/
    - `StackCardRegistry` / `StackWidgetPrefs` / `StackWidgetProvider` — независимы от школьных и музыкальных сервисов.
    - `SpeedtestWidget` — можно тестировать отдельно через кнопку **«Тест сейчас»** в разделе **Speedtest**.
    - `WidgetBatteryRings4x1` — проверка runtime-разрешения `BLUETOOTH_CONNECT` и отрисовки колец в разделе **Батарея**.
+
+
+## Обновления cat_widgets v5.6 (`3.6.0+27`)
+- **CustomWidgetEngine** (`CustomWidgetPrefs.kt`, `CustomWidgetProvider.kt`, `CustomWidgetConfigActivity.kt`): универсальные простые виджеты `2×2`, `4×1`, `4×2`, создаваемые из JSON-модов (`targetWidget: "custom"`) без пересборки APK.
+- **Раздельные стеки** (`StackWidgetPrefs.kt`, `StackConfigActivity.kt`, `StackWidgetProvider.kt`): независимый конфиг на каждый `appWidgetId`, Drag-and-Drop + кнопки `▲`/`▼`, строгая обработка режимов навигации (`MODE_ARROWS`, `MODE_DOTS`, `MODE_EDGES`), отображение названия стека.
+- **Галерея однотонных фонов** (`WidgetStyleGallery.kt`, `lib/data/widget_bg_styles.dart`): 12 готовых однотонных цветов с прозрачностью и авто-контрастом текста для светлых пресетов.
+- **Безопасность и хранение:** единая HTTPS-проверка `AiService.assertSecureBaseUrl()` для `fetchModels()` и `sendMessage()`, соблюдение флага `chatSaveHistory`, хранение изображений чата файлами (`filePath`) с обратной совместимостью для Base64.
+- **Автотесты (`test/`):** `ai_service_test.dart`, `widget_styles_test.dart`, `models_and_storage_test.dart`.
+- **Gradle Wrapper:** добавлены `android/gradlew` и `android/gradlew.bat`; бинарный `gradle-wrapper.jar` формируется через Android Studio / Gradle (`gradle wrapper`).
+
+### Целевые устройства тестирования (v5.6)
+- **Основное устройство:** Redmi Note 14 4G (`Android 17` + `HyperOS 4`, `8 ГБ` ОЗУ).
+- **Дополнительные для совместимости:**
+  - Redmi Note 13 (`Android 15` + `HyperOS 2`).
+  - Samsung Galaxy A16.
+  - Samsung Galaxy A05s (`Android 15` + `One UI 7`).
+
+> Примечание: совместимость виджетов рабочего стола, фоновых обновлений и сохранение состояния после перезагрузки на указанных устройствах подтверждаются только после реального ручного тестирования на самих смартфонах.

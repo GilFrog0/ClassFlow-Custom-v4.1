@@ -126,7 +126,7 @@ class StackConfigActivity : Activity() {
 
         // Card 1: Name + Background gallery
         val styleCard = WidgetConfigTheme.sectionCard(this)
-        styleCard.addView(WidgetConfigTheme.sectionHeader(this, "Название и фон (${WidgetStyleGallery.styles.size} стилей)"))
+        styleCard.addView(WidgetConfigTheme.sectionHeader(this, "Название и фон (${WidgetStyleGallery.allStyles.size} стилей)"))
 
         val titleInput = EditText(this).apply {
             hint = "Имя стека (например: Работа, Дом)"
@@ -142,7 +142,7 @@ class StackConfigActivity : Activity() {
 
         val bgScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
         val bgRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        val bgChoices = listOf("none" to "Цвет") + WidgetStyleGallery.styles.map { it.key to it.title }
+        val bgChoices = listOf("none" to "Цвет") + WidgetStyleGallery.allStyles.map { it.key to it.title }
         val bgCards = mutableListOf<FrameLayout>()
 
         fun borderCard(active: Boolean): GradientDrawable = GradientDrawable().apply {
@@ -171,8 +171,14 @@ class StackConfigActivity : Activity() {
                     refreshBgCards()
                 }
             }
+            val solidCol = WidgetStyleGallery.solidColorFor(key)
             val resId = WidgetStyleGallery.drawableFor(key)
-            if (resId != null) {
+            if (solidCol != null) {
+                card.addView(
+                    View(this).apply { setBackgroundColor(solidCol) },
+                    FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+                )
+            } else if (resId != null) {
                 card.addView(
                     ImageView(this).apply {
                         scaleType = ImageView.ScaleType.CENTER_CROP
@@ -257,7 +263,7 @@ class StackConfigActivity : Activity() {
         pickerCard.addView(countText)
 
         pickerCard.addView(TextView(this).apply {
-            text = "Отметь нужные карточки и двигай порядок стрелками ▲/▼."
+            text = "Отметь карточки. Порядок: зажми и перетащи или используй ▲/▼."
             textSize = 11.5f
             setTextColor(WidgetConfigTheme.TEXT_MUTED)
             setPadding(dp(2), 0, 0, dp(8))
@@ -499,6 +505,35 @@ class StackConfigActivity : Activity() {
                     rightMargin = dp(4)
                 })
                 row.addView(downBtn)
+            }
+
+            if (isSelected && searchQuery.isEmpty()) {
+                row.setOnLongClickListener { v ->
+                    val clip = android.content.ClipData.newPlainText("card_idx", selectedIdx.toString())
+                    val shadow = View.DragShadowBuilder(v)
+                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
+                        v.startDragAndDrop(clip, shadow, selectedIdx, 0)
+                    } else {
+                        @Suppress("DEPRECATION")
+                        v.startDrag(clip, shadow, selectedIdx, 0)
+                    }
+                    true
+                }
+                row.setOnDragListener { _, event ->
+                    when (event.action) {
+                        android.view.DragEvent.ACTION_DROP -> {
+                            val fromIdx = (event.localState as? Int) ?: return@setOnDragListener false
+                            if (fromIdx in orderedSelectedIds.indices && fromIdx != selectedIdx) {
+                                val moved = orderedSelectedIds.removeAt(fromIdx)
+                                orderedSelectedIds.add(selectedIdx.coerceIn(0, orderedSelectedIds.size), moved)
+                                rebuildDisplayedCards()
+                                notifyDataSetChanged()
+                            }
+                            true
+                        }
+                        else -> true
+                    }
+                }
             }
 
             row.setOnClickListener {

@@ -612,6 +612,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         );
       }),
+        const SizedBox(height: 16),
+        Center(
+          child: Text(
+            'cat_widgets v5.6 (3.6.0+27)',
+            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: p.muted),
+          ),
+        ),
       ],
     );
   }
@@ -1380,8 +1387,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
           title: Text(l.t('Сохранять историю чата', 'Save chat history'),
               style: TextStyle(color: p.onBg)),
           value: s.chatSaveHistory,
-          onChanged: (v) =>
-              widget.onUpdateSettings(s.copyWith(chatSaveHistory: v)),
+          onChanged: (v) {
+            widget.onUpdateSettings(s.copyWith(chatSaveHistory: v));
+            if (!v) widget.storage.saveChatHistory(const [], enabled: false);
+          },
         ),
       ],
     );

@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -38,6 +39,36 @@ class ChatScreen extends StatefulWidget {
 }
 
 class _ChatScreenState extends State<ChatScreen> {
+  Uint8List? _safeDecodeBase64(String b64) {
+    if (b64.isEmpty) return null;
+    try {
+      return base64Decode(b64);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Widget _safeMemoryImage(String b64, {double? width, double? height}) {
+    final bytes = _safeDecodeBase64(b64);
+    if (bytes == null) {
+      return SizedBox(
+        width: width ?? 44,
+        height: height ?? 44,
+        child: const Center(child: Icon(Icons.broken_image_outlined, size: 20)),
+      );
+    }
+    return Image.memory(
+      bytes,
+      width: width,
+      height: height,
+      fit: BoxFit.cover,
+      errorBuilder: (_, __, ___) => SizedBox(
+        width: width ?? 44,
+        height: height ?? 44,
+        child: const Center(child: Icon(Icons.broken_image_outlined, size: 20)),
+      ),
+    );
+  }
   static const _channel = MethodChannel('com.classflow.app/widgets');
   final _inputCtrl = TextEditingController();
   final _scrollCtrl = ScrollController();
@@ -126,15 +157,16 @@ class _ChatScreenState extends State<ChatScreen> {
       if (file == null) return;
       final bytes = await file.readAsBytes();
       final lower = file.name.toLowerCase();
-      final mime = lower.endsWith('.png')
-          ? 'image/png'
-          : lower.endsWith('.webp')
-              ? 'image/webp'
-              : 'image/jpeg';
+      final ext = lower.endsWith('.png') ? 'png' : lower.endsWith('.webp') ? 'webp' : 'jpg';
+      final mime = ext == 'png' ? 'image/png' : ext == 'webp' ? 'image/webp' : 'image/jpeg';
+      final dir = Directory('${Directory.systemTemp.path}/cat_widgets_chat_images');
+      if (!await dir.exists()) await dir.create(recursive: true);
+      final outPath = '${dir.path}/img_${DateTime.now().millisecondsSinceEpoch}.$ext';
+      await File(outPath).writeAsBytes(bytes, flush: true);
       setState(() {
         _attachment = ChatImageAttachment(
           mimeType: mime,
-          data: base64Encode(bytes),
+          filePath: outPath,
         );
       });
     } catch (e) {
@@ -173,7 +205,7 @@ class _ChatScreenState extends State<ChatScreen> {
           ? l.t('Пользователь', 'User', kk: 'Пайдаланушы', uk: 'Користувач')
           : l.t('Ассистент', 'Assistant', kk: 'Көмекші', uk: 'Асистент');
       buf.writeln('## $roleName');
-      if (m.image != null && m.image!.data.isNotEmpty) {
+      if (m.image != null && m.image!.hasImage) {
         buf.writeln(l.t('[Прикреплено изображение]', '[Image attached]',
             kk: '[Сурет тіркелген]', uk: '[Прикріплено зображення]'));
       }
@@ -337,7 +369,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
     final profile = widget.settings.activeAiProfile;
     final storedToken = await widget.storage.getToken(profile.id);
-    final isLocal = profile.baseUrl.trim().startsWith('http://');
+    final isLocal = AiService.isLocalBaseUrl(profile.baseUrl);
     final hasCustom = storedToken.trim().isNotEmpty || isLocal;
     if (mounted) {
       setState(() => _hasCustomToken = hasCustom);
@@ -652,12 +684,14 @@ class _ChatScreenState extends State<ChatScreen> {
               children: [
                 ClipRRect(
                   borderRadius: BorderRadius.circular(8),
-                  child: Image.memory(
-                    base64Decode(_attachment!.data),
-                    width: 44,
-                    height: 44,
-                    fit: BoxFit.cover,
-                  ),
+                  child: _attachment!.filePath.isNotEmpty
+                      ? Image.file(
+                          File(_attachment!.filePath),
+                          width: 44,
+                          height: 44,
+                          fit: BoxFit.cover,
+                        )
+                      : _safeMemoryImage(_attachment!.data, width: 44, height: 44),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -794,14 +828,16 @@ class _ChatScreenState extends State<ChatScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (msg.image != null && msg.image!.data.isNotEmpty) ...[
+            if (msg.image != null && msg.image!.hasImage) ...[
               ClipRRect(
                 borderRadius: BorderRadius.circular(10),
-                child: Image.memory(
-                  base64Decode(msg.image!.data),
-                  height: 160,
-                  fit: BoxFit.cover,
-                ),
+                child: msg.image!.filePath.isNotEmpty
+                    ? Image.file(
+                        File(msg.image!.filePath),
+                        height: 160,
+                        fit: BoxFit.cover,
+                      )
+                    : _safeMemoryImage(msg.image!.data, height: 160),
               ),
               if (msg.text.isNotEmpty) const SizedBox(height: 8),
             ],

@@ -107,7 +107,7 @@ object CustomWidgetEngine {
         if (titleStr.isNotBlank()) {
             rv.setViewVisibility(R.id.wc_title, View.VISIBLE)
             rv.setTextViewText(R.id.wc_title, titleStr)
-            rv.setTextColor(R.id.wc_title, styleCfg.accentColor)
+            rv.setTextColor(R.id.wc_title, WidgetStyleGallery.readableTextColorFor(cfg.bgStyle, styleCfg.accentColor))
             rv.setTextViewTextSize(R.id.wc_title, TypedValue.COMPLEX_UNIT_SP, 10.5f * sc)
         } else {
             rv.setViewVisibility(R.id.wc_title, View.GONE)
@@ -121,13 +121,14 @@ object CustomWidgetEngine {
             bodyStr
         }
         rv.setTextViewText(R.id.wc_text, styledBody)
-        rv.setTextColor(R.id.wc_text, styleCfg.textColor)
+        val effTextColor = WidgetStyleGallery.readableTextColorFor(cfg.bgStyle, styleCfg.textColor)
+        rv.setTextColor(R.id.wc_text, effTextColor)
         rv.setTextViewTextSize(R.id.wc_text, TypedValue.COMPLEX_UNIT_SP, cfg.textSp.toFloat() * sc)
 
         if (subStr.isNotBlank()) {
             rv.setViewVisibility(R.id.wc_sub, View.VISIBLE)
             rv.setTextViewText(R.id.wc_sub, subStr)
-            rv.setTextColor(R.id.wc_sub, (styleCfg.textColor and 0x00FFFFFF) or (0xB3 shl 24))
+            rv.setTextColor(R.id.wc_sub, (effTextColor and 0x00FFFFFF) or (0xB3 shl 24))
             rv.setTextViewTextSize(R.id.wc_sub, TypedValue.COMPLEX_UNIT_SP, 11f * sc)
         } else {
             rv.setViewVisibility(R.id.wc_sub, View.GONE)

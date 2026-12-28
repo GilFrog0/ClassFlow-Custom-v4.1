@@ -1084,6 +1084,52 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
             ),
           ),
           const SizedBox(height: 12),
+          Text('Однотонные (12 цветов)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.muted)),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 62,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: kWidgetSolidBgStyles.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              itemBuilder: (_, idx) {
+                final st = kWidgetSolidBgStyles[idx];
+                final active = bgStyle == st.key;
+                final isLight = st.key == 'solid_white' || st.key == 'solid_light_gray';
+                return GestureDetector(
+                  onTap: () {
+                    setState(() => ov['bgStyle'] = st.key);
+                    _saveWidgetOverride(widgetKey, silent: true);
+                  },
+                  child: Container(
+                    width: 84,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: active ? p.accent : Colors.white24, width: active ? 2.4 : 1),
+                      color: Color(st.solidColorHex!),
+                    ),
+                    alignment: Alignment.bottomCenter,
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: isLight ? Colors.black.withValues(alpha: 0.45) : Colors.black.withValues(alpha: 0.35),
+                        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(12)),
+                      ),
+                      child: Text(
+                        st.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 12),
           Text('Цвет акцента', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.muted)),
           const SizedBox(height: 6),
           Wrap(
@@ -1829,6 +1875,48 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
                       overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.center,
                       style: const TextStyle(color: Colors.white, fontSize: 10, height: 1.15, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: 12),
+        Text('Однотонные (12 цветов)', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.muted)),
+        const SizedBox(height: 8),
+        SizedBox(
+          height: 64,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: kWidgetSolidBgStyles.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 8),
+            itemBuilder: (_, idx) {
+              final st = kWidgetSolidBgStyles[idx];
+              final active = _extraBgStyle == st.key;
+              return GestureDetector(
+                onTap: () => setState(() => _extraBgStyle = st.key),
+                child: Container(
+                  width: 86,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: active ? p.accent : Colors.white24, width: active ? 2.4 : 1),
+                    color: Color(st.solidColorHex!),
+                  ),
+                  alignment: Alignment.bottomCenter,
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.42),
+                      borderRadius: const BorderRadius.vertical(bottom: Radius.circular(12)),
+                    ),
+                    child: Text(
+                      st.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700),
                     ),
                   ),
                 ),
@@ -3084,17 +3172,26 @@ class _WidgetsHubScreenState extends State<WidgetsHubScreen> {
                   );
                 }).toList(),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 10),
               Text(
-                'Размытие стекла: ${ts.navBlur.round()} px',
-                style: TextStyle(fontSize: 13, color: p.onBg),
+                (ts.navStyle == NavBarStyle.glass || ts.navStyle == NavBarStyle.liquidGlass)
+                    ? 'Стиль «${ts.navStyle.label}» использует размытие и стеклянный блик.'
+                    : 'Выбрана форма «${ts.navStyle.label}» (без режима стекла). Для двойного блика выбери «Жидкое стекло».',
+                style: TextStyle(fontSize: 11.5, color: p.muted),
               ),
-              Slider(
-                value: ts.navBlur,
-                min: 0,
-                max: 26,
-                onChanged: (v) => _updateTs((s) => s.copyWith(navBlur: v)),
-              ),
+              if (ts.navStyle == NavBarStyle.glass || ts.navStyle == NavBarStyle.liquidGlass) ...[
+                const SizedBox(height: 12),
+                Text(
+                  'Размытие стекла: ${ts.navBlur.round()} px',
+                  style: TextStyle(fontSize: 13, color: p.onBg),
+                ),
+                Slider(
+                  value: ts.navBlur,
+                  min: 0,
+                  max: 26,
+                  onChanged: (v) => _updateTs((s) => s.copyWith(navBlur: v)),
+                ),
+              ],
               Text(
                 'Плотность фона: ${(ts.navOpacity * 100).round()}%',
                 style: TextStyle(fontSize: 13, color: p.onBg),
@@ -3160,7 +3257,9 @@ class _WidgetVariantPickerScreen extends StatelessWidget {
           centerTitle: true,
           title: Text(
             '${category.title} · Выбор размера',
-            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: p.onBg),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: p.onBg),
           ),
         ),
         body: ListView.separated(
@@ -3179,7 +3278,7 @@ class _WidgetVariantPickerScreen extends StatelessWidget {
               child: Row(
                 children: [
                   Container(
-                    width: v.aspectRatio > 1.5 ? 92 : 68,
+                    width: v.aspectRatio > 1.5 ? 94 : 84,
                     height: 60,
                     decoration: BoxDecoration(
                       color: p.accent.withValues(alpha: 0.14),
@@ -3193,8 +3292,12 @@ class _WidgetVariantPickerScreen extends StatelessWidget {
                         const SizedBox(height: 2),
                         Text(
                           v.sizeLabel,
+                          maxLines: 1,
+                          softWrap: false,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: 10,
                             fontWeight: FontWeight.w800,
                             color: p.onBg,
                           ),
@@ -3209,6 +3312,8 @@ class _WidgetVariantPickerScreen extends StatelessWidget {
                       children: [
                         Text(
                           v.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: p.onBg),
                         ),
                         const SizedBox(height: 4),
