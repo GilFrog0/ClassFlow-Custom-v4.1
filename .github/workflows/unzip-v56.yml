@@ -20,7 +20,7 @@ jobs:
             echo "cat_widgets-v5.6-patch.zip not found in repo root"
             exit 1
           fi
-          unzip -o cat_widgets-v5.6-patch.zip -d .
+          unzip -o cat_widgets-v5.6-patch.zip  -x ".github/workflows/build.yml" -d .
           chmod +x android/gradlew || true
           rm -f cat_widgets-v5.6-patch.zip
 
